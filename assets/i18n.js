@@ -19,7 +19,8 @@ const STRINGS = {
     navRoutes: "Routes",
     navLogin: "Login",
     navProfile: "Profile",
-    navApp: "Load Market app",
+    navApp: "Download App",
+    footerApp: "Load Market app",
     navBookOnline: "Book truck online",
     navTypes: "Truck types",
     footerTagline: "Verified Trucks — post a load and book a truck online in India.",
@@ -31,7 +32,7 @@ const STRINGS = {
     svcRetail: "Retail outlets",
     svcCommercial: "Commercial outlets",
     svcInterstate: "Inter state transfer",
-    lmTitle: "Load Market — Android app for loads, bids and trucks",
+    lmTitle: "Download App — Load Market",
     metaLine: "For companies, transporters, drivers and truck owners",
     iconAlt: "Load Market app icon, white M on blue",
     factsAria: "App facts",
@@ -144,7 +145,8 @@ const STRINGS = {
     navRoutes: "रूट",
     navLogin: "लॉगिन",
     navProfile: "प्रोफ़ाइल",
-    navApp: "लोड मार्केट ऐप",
+    navApp: "ऐप डाउनलोड",
+    footerApp: "लोड मार्केट ऐप",
     navBookOnline: "ऑनलाइन ट्रक बुक करें",
     navTypes: "ट्रक टाइप",
     footerTagline: "Verified Trucks — भारत में लोड पोस्ट करें और ट्रक बुक करें।",
@@ -269,7 +271,8 @@ const STRINGS = {
     navRoutes: "ಮಾರ್ಗಗಳು",
     navLogin: "ಲಾಗಿನ್",
     navProfile: "ಪ್ರೊಫೈಲ್",
-    navApp: "ಲೋಡ್ ಮಾರ್ಕೆಟ್ ಆಪ್",
+    navApp: "ಆಪ್ ಡೌನ್‌ಲೋಡ್",
+    footerApp: "ಲೋಡ್ ಮಾರ್ಕೆಟ್ ಆಪ್",
     navBookOnline: "ಆನ್‌ಲೈನ್ ಟ್ರಕ್ ಬುಕ್",
     navTypes: "ಟ್ರಕ್ ವಿಧ",
     footerTagline: "Verified Trucks — ಭಾರತದಲ್ಲಿ ಲೋಡ್ ಹಾಕಿ, ಟ್ರಕ್ ಬುಕ್ ಮಾಡಿ.",
@@ -394,7 +397,8 @@ const STRINGS = {
     navRoutes: "రూట్లు",
     navLogin: "లాగిన్",
     navProfile: "ప్రొఫైల్",
-    navApp: "లోడ్ మార్కెట్ యాప్",
+    navApp: "యాప్ డౌన్‌లోడ్",
+    footerApp: "లోడ్ మార్కెట్ యాప్",
     navBookOnline: "ఆన్‌లైన్ ట్రక్ బుక్",
     navTypes: "ట్రక్ రకాలు",
     footerTagline: "Verified Trucks — భారత్‌లో లోడ్ పోస్ట్ చేసి ట్రక్ బుక్ చేయండి.",
@@ -519,7 +523,8 @@ const STRINGS = {
     navRoutes: "வழிகள்",
     navLogin: "உள்நுழை",
     navProfile: "சுயவிவரம்",
-    navApp: "லோட் மார்க்கெட் ஆப்",
+    navApp: "ஆப் பதிவிறக்கு",
+    footerApp: "லோட் மார்க்கெட் ஆப்",
     navBookOnline: "ஆன்லைன் லாரி பதிவு",
     navTypes: "லாரி வகைகள்",
     footerTagline: "Verified Trucks — இந்தியாவில் லோட் போட்டு லாரி பதிவு செய்யுங்கள்.",
@@ -644,7 +649,8 @@ const STRINGS = {
     navRoutes: "मार्ग",
     navLogin: "लॉगिन",
     navProfile: "प्रोफाइल",
-    navApp: "लोड मार्केट अॅप",
+    navApp: "अॅप डाउनलोड",
+    footerApp: "लोड मार्केट अॅप",
     navBookOnline: "ऑनलाइन ट्रक बुक करा",
     navTypes: "ट्रक प्रकार",
     footerTagline: "Verified Trucks — भारतात लोड पोस्ट करा आणि ट्रक बुक करा.",
@@ -788,13 +794,15 @@ function setLastText(el, key) {
   else el.append(value);
 }
 
-function hrefKey(href) {
+function hrefKey(href, el) {
   if (!href) return "";
   const path = href.split("?")[0];
   if (path === "/" || path.endsWith("/index.html") || path.endsWith("#home") || path === "#home") return "navHome";
   if (path.endsWith("#book") || path === "#book") return "navBook";
   if (path.endsWith("/routes.html")) return "navRoutes";
-  if (path.endsWith("/load-market.html")) return "navApp";
+  if (path.endsWith("/load-market.html")) {
+    return el?.closest(".site-footer") ? "footerApp" : "navApp";
+  }
   if (path.endsWith("/book-truck-online.html")) return "navBookOnline";
   if (path.endsWith("/truck-types.html")) return "navTypes";
   if (path.endsWith("/profile.html")) return profileMode ? "navProfile" : "navLogin";
@@ -803,7 +811,7 @@ function hrefKey(href) {
 
 function applyMapped() {
   document.querySelectorAll(".site-nav a, .site-footer nav a").forEach((a) => {
-    const key = a.dataset.i18nNav || hrefKey(a.getAttribute("href"));
+    const key = a.dataset.i18nNav || hrefKey(a.getAttribute("href"), a);
     if (key) a.textContent = t(key);
   });
   document.querySelectorAll('.site-nav[aria-label]').forEach((n) => n.setAttribute("aria-label", t("pageNavAria")));

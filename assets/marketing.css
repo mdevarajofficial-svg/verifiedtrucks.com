@@ -84,6 +84,15 @@ header {
   background: #e0f2fe;
 }
 
+.site-nav a[aria-current="page"] {
+  color: #0284c7;
+  background: #e0f2fe;
+}
+
+.site-nav a[href="/load-market.html"] {
+  color: #1d4ed8;
+}
+
 .lang-switch {
   display: inline-flex;
   align-items: center;
