@@ -3082,3 +3082,147 @@ header {
     font-size: 0.74rem;
   }
 }
+
+.app-page {
+  max-width: 980px;
+}
+
+.app-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(220px, 280px);
+  gap: 32px;
+  align-items: center;
+  margin: 12px 0 36px;
+}
+
+.app-hero h1 {
+  font-family: Outfit, sans-serif;
+  font-size: clamp(2rem, 5vw, 3.1rem);
+  letter-spacing: -0.04em;
+  margin: 0 0 12px;
+}
+
+.app-hero .lead {
+  margin: 0 0 22px;
+  font-size: 1.08rem;
+  color: #334155;
+}
+
+.app-download-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.app-download-row a[hidden] {
+  display: none !important;
+}
+
+.app-apk-btn {
+  min-width: 220px;
+}
+
+.app-apk-note {
+  margin: 12px 0 0;
+  color: #0369a1;
+  font-size: 0.92rem;
+}
+
+.app-fine {
+  margin: 14px 0 0;
+  color: #64748b;
+  font-size: 0.85rem;
+}
+
+.app-phone {
+  justify-self: center;
+  width: 230px;
+  padding: 14px 12px 18px;
+  border-radius: 36px;
+  background: #0b2748;
+  box-shadow: 0 22px 50px rgba(11, 39, 72, 0.28);
+}
+
+.app-phone-screen {
+  min-height: 360px;
+  padding: 28px 18px 20px;
+  border-radius: 26px;
+  background:
+    radial-gradient(120% 80% at 20% 0%, rgba(56, 189, 248, 0.35), transparent 50%),
+    linear-gradient(180deg, #0369a1 0%, #0ea5e9 100%);
+  color: #fff;
+}
+
+.app-phone-brand {
+  margin: 0 0 18px;
+  font-family: Outfit, sans-serif;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-size: 0.78rem;
+  opacity: 0.85;
+}
+
+.app-phone-route {
+  margin: 0 0 18px;
+  font-family: Outfit, sans-serif;
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.app-phone-screen ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+
+.app-phone-screen li {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.16);
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+
+.app-steps {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 24px 24px 20px;
+  margin-bottom: 28px;
+}
+
+.app-steps h2 {
+  font-family: Outfit, sans-serif;
+  margin: 0 0 12px;
+  font-size: 1.25rem;
+}
+
+.app-steps ol {
+  margin: 0;
+  padding-left: 20px;
+  color: #334155;
+}
+
+.app-steps li {
+  margin: 0 0 10px;
+}
+
+@media (max-width: 800px) {
+  .app-hero {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+
+  .app-phone {
+    order: -1;
+    width: 200px;
+  }
+
+  .app-phone-screen {
+    min-height: 280px;
+  }
+}
