@@ -1,0 +1,6 @@
+<IfModule mod_mime.c>
+  AddType application/vnd.android.package-archive .apk
+</IfModule>
+<IfModule mod_headers.c>
+  Header set Content-Disposition "attachment; filename=\"Load-Market.apk\""
+</IfModule>

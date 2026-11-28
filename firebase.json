@@ -28,6 +28,8 @@
       { "source": "/verify-truck.html", "destination": "/index.html" },
       { "source": "/profile", "destination": "/profile.html" },
       { "source": "/routes", "destination": "/routes.html" },
+      { "source": "/load-market", "destination": "/load-market.html" },
+      { "source": "/app", "destination": "/load-market.html" },
       { "source": "/vip", "destination": "/index.html" },
       { "source": "/vip.html", "destination": "/index.html" },
       { "source": "**", "destination": "/index.html" }
@@ -49,6 +51,13 @@
         "source": "/",
         "headers": [
           { "key": "Cache-Control", "value": "public, max-age=60, must-revalidate" }
+        ]
+      },
+      {
+        "source": "**/*.apk",
+        "headers": [
+          { "key": "Content-Type", "value": "application/vnd.android.package-archive" },
+          { "key": "Content-Disposition", "value": "attachment; filename=\"Load-Market.apk\"" }
         ]
       }
     ]
