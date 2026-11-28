@@ -26,7 +26,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/assets/marketing.css?v=navapp1" />
+  <link rel="stylesheet" href="/assets/marketing.css?v=lang2" />
 </head>
 <body class="play-body">
   <header>
@@ -48,14 +48,17 @@
       <section class="play-head">
         <img class="play-icon" src="/assets/load-market-icon-192.png" width="96" height="96" data-i18n-alt="iconAlt" alt="Load Market app icon, white M on blue" />
         <div class="play-head-copy">
+          <p class="play-badge" data-i18n="officialBadge">Official Android app</p>
           <h1>Load Market</h1>
           <p class="play-dev">Verified Trucks</p>
           <p class="play-meta-line" data-i18n="metaLine">For companies, transporters, drivers and truck owners</p>
         </div>
       </section>
 
+      <p class="play-lang-avail" data-i18n="inAppLangs">The Load Market app is available in English, Hindi, Kannada, Telugu, Tamil and Marathi.</p>
+
       <div class="lang-pills" role="radiogroup" data-i18n-aria="langAria" aria-label="Language">
-        <span class="lang-pills-label">Language</span>
+        <span class="lang-pills-label" data-i18n="pageLangHint">Website language</span>
         <button type="button" data-lang="en" aria-pressed="true">English</button>
         <button type="button" data-lang="hi">हिन्दी</button>
         <button type="button" data-lang="kn">ಕನ್ನಡ</button>
@@ -135,6 +138,10 @@
             <dd data-i18n="safetyDd">Official APK from this GitHub repo, checked as a real Android package</dd>
           </div>
           <div>
+            <dt data-i18n="langsDt">App languages</dt>
+            <dd data-i18n="langsDd">English, Hindi, Kannada, Telugu, Tamil, Marathi</dd>
+          </div>
+          <div>
             <dt data-i18n="offeredDt">Offered by</dt>
             <dd data-i18n="offeredDd">Verified Trucks</dd>
           </div>
@@ -212,7 +219,8 @@
     "publisher": { "@type": "Organization", "name": "Verified Trucks", "email": "help@verifiedtrucks.com" }
   }
   </script>
+  <script type="module" src="/assets/i18n.js?v=lang2"></script>
   <script type="module" src="/assets/app-download.js"></script>
-  <script type="module" src="/assets/nav-auth.js"></script>
+  <script type="module" src="/assets/nav-auth.js?v=lang2"></script>
 </body>
 </html>

@@ -1,12 +1,4 @@
 const STORAGE_KEY = "vt-lang";
-const LANGS = [
-  { id: "en", name: "English" },
-  { id: "hi", name: "हिन्दी" },
-  { id: "kn", name: "ಕನ್ನಡ" },
-  { id: "te", name: "తెలుగు" },
-  { id: "ta", name: "தமிழ்" },
-  { id: "mr", name: "मराठी" },
-];
 
 const STRINGS = {
   en: {
@@ -34,6 +26,9 @@ const STRINGS = {
     svcInterstate: "Inter state transfer",
     lmTitle: "Download App — Load Market",
     metaLine: "For companies, transporters, drivers and truck owners",
+    officialBadge: "Official Android app",
+    inAppLangs: "The Load Market app is available in English, Hindi, Kannada, Telugu, Tamil and Marathi.",
+    pageLangHint: "Website language",
     iconAlt: "Load Market app icon, white M on blue",
     factsAria: "App facts",
     statTrial: "Free trial",
@@ -69,7 +64,9 @@ const STRINGS = {
     payDt: "Payment",
     payDd: "Razorpay — UPI, debit/credit card, net banking",
     safetyDt: "Safety",
-    safetyDd: "Official APK from this GitHub repo, checked as a real Android package",
+    safetyDd: "Official file from Verified Trucks. Support: help@verifiedtrucks.com",
+    langsDt: "App languages",
+    langsDd: "English, Hindi, Kannada, Telugu, Tamil, Marathi",
     offeredDt: "Offered by",
     offeredDd: "Verified Trucks",
     sizeDt: "Size",
@@ -160,6 +157,9 @@ const STRINGS = {
     svcInterstate: "अंतरराज्य ट्रांसफर",
     lmTitle: "Load Market — लोड, बिड और ट्रक के लिए Android ऐप",
     metaLine: "कंपनी, ट्रांसपोर्टर, ड्राइवर और ट्रक मालिकों के लिए",
+    officialBadge: "आधिकारिक Android ऐप",
+    inAppLangs: "Load Market ऐप अंग्रेज़ी, हिन्दी, कन्नड़, तेलुगु, तमिल और मराठी में उपलब्ध है।",
+    pageLangHint: "वेबसाइट की भाषा",
     iconAlt: "Load Market ऐप आइकन, नीले पर सफेद M",
     factsAria: "ऐप की जानकारी",
     statTrial: "मुफ्त ट्रायल",
@@ -195,7 +195,9 @@ const STRINGS = {
     payDt: "भुगतान",
     payDd: "Razorpay — UPI, डेबिट/क्रेडिट कार्ड, नेट बैंकिंग",
     safetyDt: "सुरक्षा",
-    safetyDd: "GitHub से आधिकारिक APK, असली Android पैकेज के रूप में जाँची गई",
+    safetyDd: "Verified Trucks की आधिकारिक फ़ाइल। सहायता: help@verifiedtrucks.com",
+    langsDt: "ऐप की भाषाएँ",
+    langsDd: "अंग्रेज़ी, हिन्दी, कन्नड़, तेलुगु, तमिल, मराठी",
     offeredDt: "द्वारा",
     offeredDd: "Verified Trucks",
     sizeDt: "साइज़",
@@ -286,6 +288,9 @@ const STRINGS = {
     svcInterstate: "ಅಂತರರಾಜ್ಯ ವರ್ಗಾವಣೆ",
     lmTitle: "Load Market — ಲೋಡ್, ಬಿಡ್ ಮತ್ತು ಟ್ರಕ್ Android ಆಪ್",
     metaLine: "ಕಂಪನಿ, ಟ್ರಾನ್ಸ್‌ಪೋರ್ಟರ್, ಡ್ರೈವರ್ ಮತ್ತು ಟ್ರಕ್ ಮಾಲೀಕರಿಗೆ",
+    officialBadge: "ಅಧಿಕೃತ Android ಆಪ್",
+    inAppLangs: "Load Market ಆಪ್ ಇಂಗ್ಲಿಷ್, ಹಿಂದಿ, ಕನ್ನಡ, ತೆಲುಗು, ತಮಿಳು ಮತ್ತು ಮರಾಠಿಯಲ್ಲಿ ಲಭ್ಯ.",
+    pageLangHint: "ವೆಬ್‌ಸೈಟ್ ಭಾಷೆ",
     iconAlt: "Load Market ಆಪ್ ಐಕಾನ್, ನೀಲಿಯ ಮೇಲೆ ಬಿಳಿ M",
     factsAria: "ಆಪ್ ಮಾಹಿತಿ",
     statTrial: "ಉಚಿತ ಟ್ರಯಲ್",
@@ -321,7 +326,9 @@ const STRINGS = {
     payDt: "ಪಾವತಿ",
     payDd: "Razorpay — UPI, ಡೆಬಿಟ್/ಕ್ರೆಡಿಟ್ ಕಾರ್ಡ್, ನೆಟ್ ಬ್ಯಾಂಕಿಂಗ್",
     safetyDt: "ಸುರಕ್ಷತೆ",
-    safetyDd: "GitHub ನ ಅಧಿಕೃತ APK, ನಿಜವಾದ Android ಪ್ಯಾಕೇಜ್ ಎಂದು ಪರಿಶೀಲಿಸಲಾಗಿದೆ",
+    safetyDd: "Verified Trucks ಅಧಿಕೃತ ಫೈಲ್. ಸಹಾಯ: help@verifiedtrucks.com",
+    langsDt: "ಆಪ್ ಭಾಷೆಗಳು",
+    langsDd: "ಇಂಗ್ಲಿಷ್, ಹಿಂದಿ, ಕನ್ನಡ, ತೆಲುಗು, ತಮಿಳು, ಮರಾಠಿ",
     offeredDt: "ನೀಡುವವರು",
     offeredDd: "Verified Trucks",
     sizeDt: "ಗಾತ್ರ",
@@ -412,6 +419,9 @@ const STRINGS = {
     svcInterstate: "అంతర్రాష్ట్ర బదిలీ",
     lmTitle: "Load Market — లోడ్, బిడ్, ట్రక్ Android యాప్",
     metaLine: "కంపెనీలు, ట్రాన్స్‌పోర్టర్లు, డ్రైవర్లు, ట్రక్ యజమానుల కోసం",
+    officialBadge: "అధికారిక Android యాప్",
+    inAppLangs: "Load Market యాప్ ఇంగ్లీష్, హిందీ, కన్నడ, తెలుగు, తమిళం, మరాఠీలో అందుబాటులో ఉంది.",
+    pageLangHint: "వెబ్‌సైట్ భాష",
     iconAlt: "Load Market యాప్ ఐకాన్, నీలంపై తెల్ల M",
     factsAria: "యాప్ వివరాలు",
     statTrial: "ఉచిత ట్రయల్",
@@ -447,7 +457,9 @@ const STRINGS = {
     payDt: "చెల్లింపు",
     payDd: "Razorpay — UPI, డెబిట్/క్రెడిట్ కార్డు, నెట్ బ్యాంకింగ్",
     safetyDt: "భద్రత",
-    safetyDd: "GitHub నుంచి అధికారిక APK, నిజమైన Android ప్యాకేజ్‌గా చెక్ చేశాం",
+    safetyDd: "Verified Trucks అధికారిక ఫైల్. సహాయం: help@verifiedtrucks.com",
+    langsDt: "యాప్ భాషలు",
+    langsDd: "ఇంగ్లీష్, హిందీ, కన్నడ, తెలుగు, తమిళం, మరాఠీ",
     offeredDt: "అందించేది",
     offeredDd: "Verified Trucks",
     sizeDt: "సైజు",
@@ -538,6 +550,9 @@ const STRINGS = {
     svcInterstate: "மாநிலங்களுக்கு இடையேயான போக்குவரத்து",
     lmTitle: "Load Market — லோட், பிட், லாரி Android ஆப்",
     metaLine: "நிறுவனங்கள், டிரான்ஸ்போர்ட்டர்கள், டிரைவர்கள், லாரி உரிமையாளர்களுக்கு",
+    officialBadge: "அதிகாரப்பூர்வ Android ஆப்",
+    inAppLangs: "Load Market ஆப் ஆங்கிலம், இந்தி, கன்னடம், தெலுங்கு, தமிழ், மராத்தியில் உள்ளது.",
+    pageLangHint: "இணையதள மொழி",
     iconAlt: "Load Market ஆப் ஐகான், நீலத்தில் வெள்ளை M",
     factsAria: "ஆப் தகவல்",
     statTrial: "இலவச முயற்சி",
@@ -573,7 +588,9 @@ const STRINGS = {
     payDt: "கட்டணம்",
     payDd: "Razorpay — UPI, டெபிட்/கிரெடிட் கார்டு, நெட் பேங்கிங்",
     safetyDt: "பாதுகாப்பு",
-    safetyDd: "GitHub அதிகாரப்பூர்வ APK, உண்மையான Android பேக்கேஜ் என சரிபார்க்கப்பட்டது",
+    safetyDd: "Verified Trucks அதிகாரப்பூர்வ கோப்பு. உதவி: help@verifiedtrucks.com",
+    langsDt: "ஆப் மொழிகள்",
+    langsDd: "ஆங்கிலம், இந்தி, கன்னடம், தெலுங்கு, தமிழ், மராத்தி",
     offeredDt: "வழங்குபவர்",
     offeredDd: "Verified Trucks",
     sizeDt: "அளவு",
@@ -664,6 +681,9 @@ const STRINGS = {
     svcInterstate: "आंतरराज्य वाहतूक",
     lmTitle: "Load Market — लोड, बिड आणि ट्रकसाठी Android अॅप",
     metaLine: "कंपनी, ट्रान्सपोर्टर, ड्रायव्हर आणि ट्रक मालकांसाठी",
+    officialBadge: "अधिकृत Android अॅप",
+    inAppLangs: "Load Market अॅप इंग्रजी, हिंदी, कन्नड, तेलुगू, तमिळ आणि मराठीत उपलब्ध आहे.",
+    pageLangHint: "वेबसाइट भाषा",
     iconAlt: "Load Market अॅप आयकन, निळ्यावर पांढरे M",
     factsAria: "अॅप माहिती",
     statTrial: "मोफत ट्रायल",
@@ -699,7 +719,9 @@ const STRINGS = {
     payDt: "पेमेंट",
     payDd: "Razorpay — UPI, डेबिट/क्रेडिट कार्ड, नेट बँकिंग",
     safetyDt: "सुरक्षा",
-    safetyDd: "GitHub वरील अधिकृत APK, खरी Android पॅकेज म्हणून तपासली",
+    safetyDd: "Verified Trucks ची अधिकृत फाइल. मदत: help@verifiedtrucks.com",
+    langsDt: "अॅप भाषा",
+    langsDd: "इंग्रजी, हिंदी, कन्नड, तेलुगू, तमिळ, मराठी",
     offeredDt: "द्वारे",
     offeredDd: "Verified Trucks",
     sizeDt: "साइज",
@@ -911,14 +933,8 @@ export function applyLang(lang) {
   });
   if (document.body?.classList.contains("play-body")) document.title = t("lmTitle");
   applyMapped();
-  document.querySelectorAll("[data-lang]").forEach((btn) => {
+  document.querySelectorAll(".lang-pills [data-lang]").forEach((btn) => {
     btn.setAttribute("aria-pressed", btn.getAttribute("data-lang") === current ? "true" : "false");
-  });
-  document.querySelectorAll(".lang-switch select").forEach((sel) => {
-    sel.value = current;
-  });
-  document.querySelectorAll(".lang-switch-label, .lang-pills-label").forEach((el) => {
-    el.textContent = t("langLabel");
   });
   document.dispatchEvent(new CustomEvent("vt-lang", { detail: current }));
 }
@@ -937,31 +953,14 @@ function mountFonts() {
   document.head.append(link);
 }
 
-function mountSwitcher() {
-  const header = document.querySelector("header");
-  if (!header || header.querySelector(".lang-switch")) return;
-  const label = document.createElement("label");
-  label.className = "lang-switch";
-  const span = document.createElement("span");
-  span.className = "lang-switch-label";
-  span.textContent = t("langLabel");
-  const select = document.createElement("select");
-  select.setAttribute("aria-label", t("langAria"));
-  LANGS.forEach((lang) => {
-    const opt = document.createElement("option");
-    opt.value = lang.id;
-    opt.textContent = lang.id === "en" ? "English" : `${lang.name} · ${lang.id === "hi" ? "Hindi" : lang.id === "kn" ? "Kannada" : lang.id === "te" ? "Telugu" : lang.id === "ta" ? "Tamil" : "Marathi"}`;
-    if (lang.id === current) opt.selected = true;
-    select.append(opt);
-  });
-  select.addEventListener("change", () => applyLang(select.value));
-  label.append(span, select);
-  header.append(label);
-}
-
-function bindPills() {
-  document.querySelectorAll(".lang-pills [data-lang]").forEach((btn) => {
-    btn.addEventListener("click", () => applyLang(btn.getAttribute("data-lang")));
+function bindLangControls() {
+  if (document.documentElement.dataset.vtLangBound === "1") return;
+  document.documentElement.dataset.vtLangBound = "1";
+  document.addEventListener("click", (event) => {
+    const btn = event.target.closest("[data-lang]");
+    if (!btn || btn.tagName === "SELECT") return;
+    const lang = btn.getAttribute("data-lang");
+    if (lang) applyLang(lang);
   });
 }
 
@@ -984,11 +983,13 @@ export function currentLang() {
 
 function start() {
   mountFonts();
+  bindLangControls();
   current = readLang();
-  mountSwitcher();
-  bindPills();
   applyLang(current);
 }
 
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
 else start();
+
+window.vtApplyLang = applyLang;
+window.vtT = t;
