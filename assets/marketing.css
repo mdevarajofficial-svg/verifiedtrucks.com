@@ -3110,7 +3110,7 @@ header {
   border-radius: 22px;
   object-fit: cover;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
-  background: #e0f2fe;
+  background: #1d4ed8;
 }
 
 .play-head-copy h1 {
@@ -3248,6 +3248,67 @@ header {
 
 .play-install-help code {
   font-size: 0.88em;
+}
+
+.play-who {
+  margin: 8px 0 12px;
+  font-family: Outfit, sans-serif;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #202124;
+}
+
+.play-roles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin: 0 0 16px;
+}
+
+.play-role {
+  padding: 18px 18px 14px;
+  border-radius: 16px;
+  color: #fff;
+}
+
+.play-role-pro {
+  background: linear-gradient(165deg, #0b2748 0%, #1d4ed8 100%);
+}
+
+.play-role-driver {
+  background: linear-gradient(165deg, #14532d 0%, #01875f 100%);
+}
+
+.play-role-kicker {
+  margin: 0 0 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.9;
+}
+
+.play-role h2 {
+  margin: 0 0 12px;
+  font-family: Outfit, sans-serif;
+  font-size: 1.2rem;
+}
+
+.play-role ol {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.play-role li {
+  margin: 0 0 8px;
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+.play-one-line {
+  margin: 0 0 22px;
+  font-weight: 700;
+  color: #202124;
 }
 
 .play-shots {
@@ -3400,5 +3461,9 @@ header {
   .play-info div {
     grid-template-columns: 1fr;
     gap: 2px;
+  }
+
+  .play-roles {
+    grid-template-columns: 1fr;
   }
 }
