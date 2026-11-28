@@ -11,6 +11,7 @@ import { auth, db } from "/assets/firebase.js";
 import { showerConfetti, MARKET_MS, MEASURE_MAX_FT, vehiclesFor, vehicleSrc, vehicleCaption, sizeClass, paradeVehicles } from "/assets/booking-common.js";
 import { attachPlaceSearch, drivingRoute, formatTravelTime, searchPlaces } from "/assets/mappls.js";
 import { initRouteMap, paintRouteMap, revealRouteMap } from "/assets/route-map.js";
+import { t } from "/assets/i18n.js";
 let signedInUser = null;
 onAuthStateChanged(auth, (user) => {
   signedInUser = user;
@@ -263,8 +264,8 @@ function celebrateBooked() {
     statusCard.classList.remove("is-waiting");
     statusCard.classList.add("is-premium", "is-confirmed");
   }
-  if (statusTitle) statusTitle.textContent = "Vehicle booked successfully";
-  if (statusCopy) statusCopy.textContent = "Your truck is confirmed. We will share vehicle details on your number.";
+  if (statusTitle) statusTitle.textContent = t("bookedTitle");
+  if (statusCopy) statusCopy.textContent = t("bookedCopy");
   showerConfetti();
 }
 
@@ -401,8 +402,8 @@ function showPosted(endsAt, leadId, details) {
     statusCard.classList.remove("is-waiting", "is-confirmed");
     statusCard.classList.add("is-premium");
   }
-  if (statusTitle) statusTitle.textContent = "Preparing Quote";
-  if (statusCopy) statusCopy.textContent = "Vehicle will be assigned shortly post Confirmation";
+  if (statusTitle) statusTitle.textContent = t("preparingQuote");
+  if (statusCopy) statusCopy.textContent = t("preparingCopy");
   requestAnimationFrame(() => {
     (statusCard || document.getElementById("book"))?.scrollIntoView({ block: "start", behavior: "smooth" });
   });
@@ -515,17 +516,18 @@ form.addEventListener("submit", async (e) => {
   const vehicle = selectedVehicle(vehiclesFor(sizeFeet, bodyType));
 
   if (!loadingLocation || !unloadingLocation || !sizeFeet || !bodyType || !tonnage || !contactPhone || !vehicle) {
-    showMessage("Please fill in all details.", "error");
+    showMessage(t("fillAll"), "error");
     return;
   }
 
   if (!/^\d{10}$/.test(contactPhone)) {
-    showMessage("Please enter a valid 10-digit phone number.", "error");
+    showMessage(t("badPhone"), "error");
     return;
   }
 
   submitBtn.disabled = true;
-  submitBtn.textContent = "Posting…";
+  submitBtn.dataset.busy = "1";
+  submitBtn.textContent = t("posting");
   const endsAt = Date.now() + MARKET_MS;
   if (!pickupPlace) {
     pickupPlace = (await searchPlaces(loadingLocation))[0] || { name: loadingLocation, address: loadingLocation };
@@ -638,8 +640,21 @@ form.addEventListener("submit", async (e) => {
     });
   } catch (err) {
     console.error(err);
-    showMessage(err.message || "Could not post this load. Check Firestore rules.", "error");
+    showMessage(err.message || t("postFail"), "error");
     submitBtn.disabled = false;
-    submitBtn.textContent = "Book now";
+    submitBtn.dataset.busy = "";
+    submitBtn.textContent = t("bookNow");
+  }
+});
+
+document.addEventListener("vt-lang", () => {
+  if (submitBtn && submitBtn.dataset.busy !== "1") submitBtn.textContent = t("bookNow");
+  if (!statusCard || statusCard.hidden) return;
+  if (booked) {
+    if (statusTitle) statusTitle.textContent = t("bookedTitle");
+    if (statusCopy) statusCopy.textContent = t("bookedCopy");
+  } else {
+    if (statusTitle) statusTitle.textContent = t("preparingQuote");
+    if (statusCopy) statusCopy.textContent = t("preparingCopy");
   }
 });

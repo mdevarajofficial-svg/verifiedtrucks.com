@@ -26,7 +26,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/assets/marketing.css?v=app4" />
+  <link rel="stylesheet" href="/assets/marketing.css?v=app5" />
 </head>
 <body class="play-body">
   <header>
@@ -45,116 +45,126 @@
   <main class="page play-page">
     <article class="play-listing">
       <section class="play-head">
-        <img class="play-icon" src="/assets/load-market-icon-192.png" width="96" height="96" alt="Load Market app icon, white M on blue" />
+        <img class="play-icon" src="/assets/load-market-icon-192.png" width="96" height="96" data-i18n-alt="iconAlt" alt="Load Market app icon, white M on blue" />
         <div class="play-head-copy">
           <h1>Load Market</h1>
           <p class="play-dev">Verified Trucks</p>
-          <p class="play-meta-line">For companies, transporters, drivers and truck owners</p>
+          <p class="play-meta-line" data-i18n="metaLine">For companies, transporters, drivers and truck owners</p>
         </div>
       </section>
 
-      <ul class="play-stats" aria-label="App facts">
+      <div class="lang-pills" role="radiogroup" data-i18n-aria="langAria" aria-label="Language">
+        <span class="lang-pills-label">Language</span>
+        <button type="button" data-lang="en" aria-pressed="true">English</button>
+        <button type="button" data-lang="hi">हिन्दी</button>
+        <button type="button" data-lang="kn">ಕನ್ನಡ</button>
+        <button type="button" data-lang="te">తెలుగు</button>
+        <button type="button" data-lang="ta">தமிழ்</button>
+        <button type="button" data-lang="mr">मराठी</button>
+      </div>
+
+      <ul class="play-stats" data-i18n-aria="factsAria" aria-label="App facts">
         <li>
           <strong>7 days</strong>
-          <span>Free trial</span>
+          <span data-i18n="statTrial">Free trial</span>
         </li>
         <li>
           <strong>₹250</strong>
-          <span>1 month pass</span>
+          <span data-i18n="statPass">1 month pass</span>
         </li>
         <li>
           <strong>All India</strong>
-          <span>Any location</span>
+          <span data-i18n="statIndia">Any location</span>
         </li>
         <li>
           <strong>Open / closed</strong>
-          <span>Size filters</span>
+          <span data-i18n="statFilter">Size filters</span>
         </li>
       </ul>
 
       <div class="play-install-row">
-        <a class="play-install" id="apk-download" href="/downloads/load-market.apk" download="Load-Market.apk">Install</a>
-        <a class="play-store-link" id="play-download" hidden rel="noopener noreferrer" target="_blank">Google Play</a>
-        <a class="play-store-link" id="ios-download" hidden rel="noopener noreferrer" target="_blank">App Store</a>
+        <a class="play-install" id="apk-download" href="/downloads/load-market.apk" download="Load-Market.apk" data-i18n="install">Install</a>
+        <a class="play-store-link" id="play-download" hidden rel="noopener noreferrer" target="_blank" data-i18n="playStore">Google Play</a>
+        <a class="play-store-link" id="ios-download" hidden rel="noopener noreferrer" target="_blank" data-i18n="appStore">App Store</a>
       </div>
-      <p id="apk-note" class="play-apk-note" hidden>The Android file is not on this page yet. The Install button will start the download as soon as the package is published here.</p>
-      <p class="play-trial">7 days free. Then ₹250 for 1 month. Pay with Razorpay (UPI, card, net banking).</p>
-      <p class="play-safe">Install only from this website. We scan the Android file before it is published here. Do not install Load Market from a WhatsApp group.</p>
+      <p id="apk-note" class="play-apk-note" hidden data-i18n="apkNote">The Android file is not on this page yet. The Install button will start the download as soon as the package is published here.</p>
+      <p class="play-trial" data-i18n="trial">7 days free. Then ₹250 for 1 month. Pay with Razorpay (UPI, card, net banking).</p>
+      <p class="play-safe" data-i18n="safe">Safe to install from this page. This is the official Load Market Android file from Verified Trucks (checked as a real app package). Do not install it from a WhatsApp group.</p>
 
-      <p class="play-who">Who should install this app?</p>
-      <section class="play-roles" aria-label="Who the app is for">
+      <p class="play-who" data-i18n="who">Who should install this app?</p>
+      <section class="play-roles" data-i18n-aria="rolesAria" aria-label="Who the app is for">
         <article class="play-role play-role-pro">
-          <p class="play-role-kicker">If you have goods to move</p>
-          <h2>Company owners &amp; transporters</h2>
+          <p class="play-role-kicker" data-i18n="roleProKicker">If you have goods to move</p>
+          <h2 data-i18n="roleProTitle">Company owners &amp; transporters</h2>
           <ol>
-            <li>Post the load: from, to, size, open or closed body.</li>
-            <li>See every bid and the price.</li>
-            <li>Call all bidders. Talk on WhatsApp if you want.</li>
-            <li>Check the person and their documents.</li>
-            <li>Accept the bid you trust and give the load.</li>
+            <li data-i18n="rolePro1">Post the load: from, to, size, open or closed body.</li>
+            <li data-i18n="rolePro2">See every bid and the price.</li>
+            <li data-i18n="rolePro3">Call all bidders. Talk on WhatsApp if you want.</li>
+            <li data-i18n="rolePro4">Check the person and their documents.</li>
+            <li data-i18n="rolePro5">Accept the bid you trust and give the load.</li>
           </ol>
         </article>
         <article class="play-role play-role-driver">
-          <p class="play-role-kicker">If you have a truck</p>
-          <h2>Drivers &amp; vehicle owners</h2>
+          <p class="play-role-kicker" data-i18n="roleDriverKicker">If you have a truck</p>
+          <h2 data-i18n="roleDriverTitle">Drivers &amp; vehicle owners</h2>
           <ol>
-            <li>Open Find loads.</li>
-            <li>Filter by location, feet size, open or closed body.</li>
-            <li>Bid on the load that fits your vehicle.</li>
-            <li>Talk on call or WhatsApp if the company calls you.</li>
-            <li>Share papers, get the load, start the trip.</li>
+            <li data-i18n="roleDriver1">Open Find loads.</li>
+            <li data-i18n="roleDriver2">Filter by location, feet size, open or closed body.</li>
+            <li data-i18n="roleDriver3">Bid on the load that fits your vehicle.</li>
+            <li data-i18n="roleDriver4">Talk on call or WhatsApp if the company calls you.</li>
+            <li data-i18n="roleDriver5">Share papers, get the load, start the trip.</li>
           </ol>
         </article>
       </section>
-      <p class="play-one-line">One app. Not 100s of WhatsApp groups. Same Install button for everyone.</p>
+      <p class="play-one-line" data-i18n="oneLine">One app. Not 100s of WhatsApp groups. Same Install button for everyone.</p>
 
       <section class="play-about">
-        <h2>App support</h2>
+        <h2 data-i18n="supportTitle">App support</h2>
         <dl class="play-info">
           <div>
-            <dt>Price</dt>
-            <dd>7 days free, then ₹250 for 1 month unlimited use</dd>
+            <dt data-i18n="priceDt">Price</dt>
+            <dd data-i18n="priceDd">7 days free, then ₹250 for 1 month unlimited use</dd>
           </div>
           <div>
-            <dt>Payment</dt>
-            <dd>Razorpay — UPI, debit/credit card, net banking</dd>
+            <dt data-i18n="payDt">Payment</dt>
+            <dd data-i18n="payDd">Razorpay — UPI, debit/credit card, net banking</dd>
           </div>
           <div>
-            <dt>Safety</dt>
-            <dd>Scanned for malware before we publish the file on this page</dd>
+            <dt data-i18n="safetyDt">Safety</dt>
+            <dd data-i18n="safetyDd">Official APK from this GitHub repo, checked as a real Android package</dd>
           </div>
           <div>
-            <dt>Offered by</dt>
-            <dd>Verified Trucks</dd>
+            <dt data-i18n="offeredDt">Offered by</dt>
+            <dd data-i18n="offeredDd">Verified Trucks</dd>
           </div>
           <div>
-            <dt>Size</dt>
-            <dd>Android APK from this website</dd>
+            <dt data-i18n="sizeDt">Size</dt>
+            <dd data-i18n="sizeDd">Android APK from this website</dd>
           </div>
           <div>
-            <dt>Contact</dt>
+            <dt data-i18n="contactDt">Contact</dt>
             <dd><a href="mailto:mdevarajofficial@gmail.com">mdevarajofficial@gmail.com</a></dd>
           </div>
         </dl>
       </section>
 
       <section class="play-about play-install-help">
-        <h2>How to install</h2>
+        <h2 data-i18n="howTitle">How to install</h2>
         <ol>
-          <li>Tap <strong>Install</strong> on this page. The Load Market file (about 25 MB) saves to Downloads.</li>
-          <li>Open the file from the download bar, Chrome Downloads, or the Files app.</li>
-          <li>If Android asks “Install unknown apps?”, tap <strong>Settings</strong> and allow Chrome (or Files) for this install only. Go back and tap Install again.</li>
-          <li>Open Load Market. Use the 7-day free trial. After that, pay ₹250 for 1 month inside the app with Razorpay.</li>
+          <li data-i18n-html="how1">Tap <strong>Install</strong> on this page. The Load Market file (about 25 MB) saves to Downloads.</li>
+          <li data-i18n="how2">Open the file from the download bar, Chrome Downloads, or the Files app.</li>
+          <li data-i18n-html="how3">If Android asks “Install unknown apps?”, tap <strong>Settings</strong> and allow Chrome (or Files) for this install only. Go back and tap Install again.</li>
+          <li data-i18n="how4">Open Load Market. Use the 7-day free trial. After that, pay ₹250 for 1 month inside the app with Razorpay.</li>
         </ol>
-        <h3>If the phone blocks the install</h3>
+        <h3 data-i18n="blockTitle">If the phone blocks the install</h3>
         <ul class="play-feature-list">
-          <li><strong>Chrome says the file is harmful:</strong> tap the menu on that warning → <strong>Download anyway</strong>. This file comes from verifiedtrucks.com, not a random link.</li>
-          <li><strong>“For your security, your phone is not allowed to install unknown apps”:</strong> Settings → Apps → Chrome (or Files) → Install unknown apps → Allow. You can turn this off again after Load Market is installed.</li>
-          <li><strong>Play Protect warning:</strong> tap <strong>More details</strong> → <strong>Install anyway</strong> if you chose this download from our site. Do not turn Play Protect off for the whole phone.</li>
-          <li><strong>Samsung / Xiaomi extra security:</strong> look for Install unknown apps, Privacy protection, or Security → Install via USB / via files, and allow only this install.</li>
-          <li><strong>File does not open:</strong> open Files → Downloads → <code>Load-Market.apk</code> → Install.</li>
+          <li data-i18n-html="blockChrome"><strong>Chrome says the file is harmful:</strong> tap the menu on that warning → <strong>Download anyway</strong>. This file comes from verifiedtrucks.com, not a random link.</li>
+          <li data-i18n-html="blockUnknown"><strong>“For your security, your phone is not allowed to install unknown apps”:</strong> Settings → Apps → Chrome (or Files) → Install unknown apps → Allow. You can turn this off again after Load Market is installed.</li>
+          <li data-i18n-html="blockProtect"><strong>Play Protect warning:</strong> tap <strong>More details</strong> → <strong>Install anyway</strong> if you chose this download from our site. Do not turn Play Protect off for the whole phone.</li>
+          <li data-i18n-html="blockOem"><strong>Samsung / Xiaomi extra security:</strong> look for Install unknown apps, Privacy protection, or Security → Install via USB / via files, and allow only this install.</li>
+          <li data-i18n-html="blockFile"><strong>File does not open:</strong> open Files → Downloads → <code>Load-Market.apk</code> → Install.</li>
         </ul>
-        <p>Load Market is not a virus. Android shows these screens for any app that is not yet on the Play Store. We scan the file on this website before people can Install it.</p>
+        <p data-i18n="notVirus">Load Market is not a virus. Android shows these screens for any app that is not yet on the Play Store. We scan the file on this website before people can Install it.</p>
       </section>
     </article>
   </main>
