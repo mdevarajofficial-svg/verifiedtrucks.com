@@ -1,4 +1,13 @@
 <IfModule mod_headers.c>
   Header always set Cross-Origin-Opener-Policy "same-origin-allow-popups"
 </IfModule>
+<IfModule mod_mime.c>
+  AddType text/javascript .js
+  AddType application/json .json
+</IfModule>
+<IfModule mod_headers.c>
+  <FilesMatch "\.(js|json)$">
+    Header set Cache-Control "public, max-age=60, must-revalidate"
+  </FilesMatch>
+</IfModule>
 RedirectMatch 302 "^/Load(%20| )Market(%20| )Official\.apk$" /downloads/load-market.apk
