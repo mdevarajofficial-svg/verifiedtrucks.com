@@ -11,7 +11,7 @@ import { auth, db } from "/assets/firebase.js";
 import { showerConfetti, MARKET_MS, MEASURE_MAX_FT, vehiclesFor, vehicleSrc, vehicleCaption, sizeClass, paradeVehicles } from "/assets/booking-common.js";
 import { attachPlaceSearch, drivingRoute, formatTravelTime, searchPlaces } from "/assets/mappls.js";
 import { initRouteMap, paintRouteMap, revealRouteMap } from "/assets/route-map.js";
-import { t } from "/assets/i18n.js?v=lang2";
+import { t } from "/assets/i18n.js?v=lmpro2";
 let signedInUser = null;
 onAuthStateChanged(auth, (user) => {
   signedInUser = user;
