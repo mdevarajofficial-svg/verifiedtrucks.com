@@ -3470,23 +3470,73 @@ html:not([lang="en"]) .lm-help h2 {
   }
 }
 
-@media (max-width: 700px) {
+@media (max-width: 860px) {
   .lm-body header {
     flex-wrap: wrap;
+    align-items: center;
+    min-height: 0;
+    gap: 6px 0;
+    padding: 10px 14px;
+    padding-top: max(10px, env(safe-area-inset-top));
   }
 
+  .lm-body .header-brand {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .lm-body .site-nav {
+    flex: 1 1 100%;
+    width: 100%;
+    justify-content: space-between;
+    gap: 0;
+  }
+
+  .lm-body .site-nav a {
+    flex: 1 1 0;
+    justify-content: center;
+    min-height: 40px;
+    padding: 8px 4px;
+    font-size: 0.78rem;
+  }
+}
+
+@media (max-width: 700px) {
   .lm-page {
-    padding: 20px 14px 40px;
+    padding: 16px 14px 40px;
   }
 
   .lm-hero {
-    padding: 24px 14px 28px;
+    padding: 22px 14px 24px;
   }
 
   .lm-icon {
-    width: 76px;
-    height: 76px;
+    width: 72px;
+    height: 72px;
     border-radius: 18px;
+  }
+
+  .lm-hero h1 {
+    font-size: 2rem;
+  }
+
+  .lm-tag {
+    font-size: 1.02rem;
+    max-width: 20rem;
+  }
+
+  .lm-benefits {
+    flex-direction: column;
+    align-items: stretch;
+    max-width: 100%;
+    margin-top: 16px;
+    gap: 8px;
+  }
+
+  .lm-benefits li {
+    width: 100%;
+    min-height: 42px;
+    font-size: 0.9rem;
   }
 
   .lm-split {
@@ -3498,17 +3548,51 @@ html:not([lang="en"]) .lm-help h2 {
     padding: 18px 16px;
   }
 
+  .lm-card h2 {
+    font-size: 1.2rem;
+  }
+
   .lm-download {
-    width: min(100%, 320px);
+    width: 100%;
+    min-width: 0;
+    margin-top: 18px;
+    min-height: 52px;
   }
 
   .lm-phones {
+    display: flex;
+    grid-template-columns: none;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 14px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
     gap: 12px;
+    max-width: none;
+    width: calc(100% + 28px);
+    margin: 24px -14px 0;
+    padding: 4px 14px 12px;
+  }
+
+  .lm-phones::-webkit-scrollbar {
+    display: none;
+  }
+
+  .lm-phones figure {
+    flex: 0 0 min(78vw, 280px);
+    scroll-snap-align: center;
   }
 
   .lm-phones img {
     border-width: 5px;
-    border-radius: 18px;
+    border-radius: 20px;
+  }
+
+  .lm-help ol,
+  .lm-card ol,
+  .lm-card li,
+  .lm-help li {
+    font-size: 0.98rem;
   }
 }
 
