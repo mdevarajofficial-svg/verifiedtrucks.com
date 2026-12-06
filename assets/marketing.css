@@ -3150,16 +3150,18 @@ html:not([lang="en"]) .play-head-copy h1 {
 }
 
 .lm-body {
-  background:
-    radial-gradient(1200px 480px at 80% -10%, rgba(56, 189, 248, 0.22), transparent 55%),
-    linear-gradient(180deg, #062033 0%, #0a3350 42%, #e8f4fc 42%, #f4f9fd 100%);
+  background: #eef6fb;
   color: #0b1220;
   min-height: 100vh;
 }
 
 .lm-body header {
-  background: rgba(6, 32, 51, 0.92);
-  border-bottom-color: rgba(125, 211, 252, 0.18);
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  min-height: 64px;
+  background: #062033;
+  border-bottom: 1px solid rgba(125, 211, 252, 0.18);
 }
 
 .lm-body .header-brand,
@@ -3167,34 +3169,54 @@ html:not([lang="en"]) .play-head-copy h1 {
   color: #f0f9ff;
 }
 
+.lm-body .site-nav {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.lm-body .site-nav a {
+  min-height: 40px;
+  padding: 8px 12px;
+  line-height: 1;
+  border-radius: 8px;
+}
+
 .lm-body .site-nav a:hover,
 .lm-body .site-nav a:focus {
+  color: #e0f2fe;
   background: rgba(56, 189, 248, 0.16);
 }
 
-.lm-body .site-nav a[aria-current="page"] {
-  color: #062033;
-  background: #38bdf8;
+.lm-body .site-nav a[aria-current="page"],
+.lm-body .site-nav a[href="/load-market.html"][aria-current="page"] {
+  color: #7dd3fc;
+  background: transparent;
+  box-shadow: inset 0 -2px 0 #38bdf8;
+  border-radius: 0;
 }
 
 .lm-body .site-nav a[href="/load-market.html"] {
-  color: inherit;
-}
-
-.lm-body .site-nav a[href="/load-market.html"][aria-current="page"] {
-  color: #062033;
+  color: #f0f9ff;
 }
 
 .lm-page {
-  max-width: 880px;
+  max-width: 1080px;
   margin: 0 auto;
   padding: 28px 20px 64px;
 }
 
 .lm-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   text-align: center;
   color: #f8fbff;
-  padding: 12px 8px 36px;
+  margin: 0;
+  padding: 36px 20px 40px;
+  background:
+    radial-gradient(900px 320px at 50% -20%, rgba(56, 189, 248, 0.22), transparent 60%),
+    #062033;
 }
 
 .lm-icon {
@@ -3207,9 +3229,11 @@ html:not([lang="en"]) .play-head-copy h1 {
 }
 
 .lm-badge {
-  display: inline-block;
-  margin: 16px 0 8px;
-  padding: 4px 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 16px 0 10px;
+  padding: 4px 12px;
   border-radius: 999px;
   background: rgba(56, 189, 248, 0.16);
   color: #7dd3fc;
@@ -3226,22 +3250,15 @@ html:not([lang="en"]) .play-head-copy h1 {
   font-weight: 800;
   letter-spacing: -0.04em;
   color: #fff;
+  line-height: 1.1;
 }
 
 .lm-tag {
-  margin: 8px auto 0;
+  margin: 10px 0 0;
   max-width: 28rem;
   font-size: 1.15rem;
   font-weight: 600;
   color: #dbeafe;
-}
-
-.lm-langs {
-  margin: 10px auto 18px;
-  max-width: 34rem;
-  font-size: 0.95rem;
-  color: #9ec9e6;
-  line-height: 1.45;
 }
 
 .lm-benefits {
@@ -3249,13 +3266,20 @@ html:not([lang="en"]) .play-head-copy h1 {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
+  align-items: center;
   gap: 8px;
-  margin: 18px 0 4px;
+  width: 100%;
+  max-width: 720px;
+  margin: 20px 0 0;
   padding: 0;
 }
 
 .lm-benefits li {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   margin: 0;
+  min-height: 36px;
   padding: 8px 14px;
   border-radius: 999px;
   background: rgba(56, 189, 248, 0.14);
@@ -3263,27 +3287,10 @@ html:not([lang="en"]) .play-head-copy h1 {
   color: #e0f2fe;
   font-size: 0.88rem;
   font-weight: 700;
-  letter-spacing: 0.01em;
+  line-height: 1.2;
 }
 
 .lm-benefits li:first-child {
-  background: #38bdf8;
-  border-color: #38bdf8;
-  color: #062033;
-}
-
-.lm-hero .lang-pills {
-  justify-content: center;
-  margin: 0 0 22px;
-}
-
-.lm-hero .lang-pills button {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(186, 230, 253, 0.35);
-  color: #e0f2fe;
-}
-
-.lm-hero .lang-pills button[aria-pressed="true"] {
   background: #38bdf8;
   border-color: #38bdf8;
   color: #062033;
@@ -3293,9 +3300,10 @@ html:not([lang="en"]) .play-head-copy h1 {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 54px;
-  min-width: 220px;
-  padding: 12px 28px;
+  margin-top: 24px;
+  min-height: 52px;
+  min-width: 240px;
+  padding: 12px 32px;
   border-radius: 14px;
   background: #38bdf8;
   color: #062033;
@@ -3317,43 +3325,51 @@ html:not([lang="en"]) .play-head-copy h1 {
 }
 
 .lm-phones {
-  display: flex;
-  justify-content: center;
-  align-items: flex-end;
-  gap: 18px;
-  margin: 32px auto 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: start;
+  gap: 16px;
+  width: 100%;
+  max-width: 1040px;
+  margin: 36px auto 0;
   padding: 0;
-  max-width: 520px;
 }
 
 .lm-phones figure {
   margin: 0;
-  flex: 1 1 0;
-  max-width: 230px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
 }
 
 .lm-phones img {
   display: block;
   width: 100%;
   height: auto;
-  border-radius: 28px;
-  border: 7px solid #020617;
-  box-shadow: 0 22px 44px rgba(0, 0, 0, 0.38);
+  aspect-ratio: 540 / 1066;
+  object-fit: cover;
+  object-position: top center;
+  border-radius: 22px;
+  border: 6px solid #020617;
+  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.32);
   background: #020617;
 }
 
 .lm-phones figcaption {
   margin: 10px 0 0;
-  color: #0c4a6e;
-  font-size: 0.82rem;
+  color: #bae6fd;
+  font-size: 0.78rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
+  text-align: center;
 }
 
 .lm-split {
   display: grid;
   grid-template-columns: 1fr 1fr;
+  align-items: stretch;
   gap: 16px;
   margin: 0 0 16px;
 }
@@ -3362,7 +3378,6 @@ html:not([lang="en"]) .play-head-copy h1 {
   padding: 22px 22px 18px;
   border-radius: 20px;
   color: #fff;
-  min-height: 220px;
 }
 
 .lm-card-pro {
@@ -3447,9 +3462,25 @@ html:not([lang="en"]) .lm-help h2 {
   font-family: inherit;
 }
 
+@media (max-width: 960px) {
+  .lm-phones {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: 520px;
+    gap: 14px;
+  }
+}
+
 @media (max-width: 700px) {
+  .lm-body header {
+    flex-wrap: wrap;
+  }
+
   .lm-page {
-    padding: 16px 14px 40px;
+    padding: 20px 14px 40px;
+  }
+
+  .lm-hero {
+    padding: 24px 14px 28px;
   }
 
   .lm-icon {
@@ -3468,17 +3499,16 @@ html:not([lang="en"]) .lm-help h2 {
   }
 
   .lm-download {
-    width: 100%;
+    width: min(100%, 320px);
   }
 
   .lm-phones {
-    gap: 10px;
-    max-width: 100%;
+    gap: 12px;
   }
 
   .lm-phones img {
     border-width: 5px;
-    border-radius: 22px;
+    border-radius: 18px;
   }
 }
 
