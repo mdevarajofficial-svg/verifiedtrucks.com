@@ -5,5 +5,6 @@
   "storageBucket": "verifiedtrucks-20.firebasestorage.app",
   "messagingSenderId": "213417142299",
   "appId": "1:213417142299:web:f07b15517e540053a230be",
-  "measurementId": "G-7944BE0EDS"
+  "measurementId": "G-7944BE0EDS",
+  "leadsDatabaseURL": "https://gen-lang-client-0967001467-default-rtdb.asia-southeast1.firebasedatabase.app"
 }
