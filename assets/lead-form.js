@@ -12,6 +12,7 @@ import { showerConfetti, MARKET_MS, MEASURE_MAX_FT, vehiclesFor, vehicleSrc, veh
 import { attachPlaceSearch, drivingRoute, formatTravelTime, searchPlaces } from "/assets/mappls.js";
 import { initRouteMap, paintRouteMap, revealRouteMap } from "/assets/route-map.js";
 import { t } from "/assets/i18n.js?v=home1";
+import { saveLiveLead } from "/assets/live-leads.js";
 let signedInUser = null;
 onAuthStateChanged(auth, (user) => {
   signedInUser = user;
@@ -608,6 +609,39 @@ form.addEventListener("submit", async (e) => {
       createdAt: serverTimestamp(),
       createdAtMs: Date.now(),
     });
+    try {
+      await saveLiveLead({
+        firestoreLeadId: leadRef.id,
+        firestoreLoadId: loadRef.id,
+        posterUid: signedInUser?.uid || null,
+        loadingLocation,
+        unloadingLocation,
+        pickupAddress: pickupPlace?.address || loadingLocation,
+        dropAddress: dropPlace?.address || unloadingLocation,
+        pickupLat: pickupPlace?.lat ?? null,
+        pickupLng: pickupPlace?.lng ?? null,
+        dropLat: dropPlace?.lat ?? null,
+        dropLng: dropPlace?.lng ?? null,
+        sizeFeet,
+        bodyType,
+        tonnage,
+        contactPhone,
+        distanceKm,
+        distanceMeters,
+        durationSec,
+        travelTime,
+        vehicleId: vehicle.id,
+        vehicleName: vehicle.name,
+        vehicleMake: vehicle.make,
+        sizeClass: sizeClass(sizeFeet),
+        source: "home-book-truck",
+        page: window.location.pathname,
+        status: "searching",
+        timerEndsAt: endsAt,
+      });
+    } catch (liveErr) {
+      console.error(liveErr);
+    }
     try {
       await sendLoadAlert({
         loadingLocation,
