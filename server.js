@@ -279,6 +279,17 @@ app.post('/api/assignments/:leadId', (req, res) => {
   res.json({ ok: true, assignment: record });
 });
 
+app.delete('/api/assignments/:leadId', (req, res) => {
+  const leadId = req.params.leadId;
+  if (!validId(leadId)) return res.status(400).json({ error: 'Invalid lead id' });
+  const store = readStore();
+  delete store.assignments[leadId];
+  delete store.tracking[leadId];
+  delete store.lrs[leadId];
+  writeStore(store);
+  res.json({ ok: true });
+});
+
 app.post('/api/tracking/:leadId', (req, res) => {
   const leadId = req.params.leadId;
   if (!validId(leadId)) return res.status(400).json({ error: 'Invalid lead id' });

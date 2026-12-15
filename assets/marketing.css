@@ -1840,13 +1840,13 @@ html:not([lang="en"]) .play-head-copy h1 {
 }
 
 .profile-page {
-  max-width: 1080px;
-  padding-top: 36px;
-  padding-bottom: 32px;
+  max-width: 1240px;
+  padding-top: 28px;
+  padding-bottom: 40px;
 }
 
 .profile-page #profile-gate {
-  max-width: 440px;
+  max-width: 560px;
   margin: 0 auto;
 }
 
@@ -4669,12 +4669,13 @@ html:not([lang="en"]) .lm-help h2 {
 }
 
 /* ==========================================================================
-   Dual Login, Customer Live Tracking, Verified Truck Partner & Nivinnya LR
+   Segregated Account Login, Customer, Verified Truck Partner & Admin Portals
    ========================================================================== */
 
 .profile-card-auth {
   max-width: 560px;
   text-align: left;
+  padding: 28px 26px;
 }
 
 .profile-card-auth .profile-kicker,
@@ -4683,11 +4684,15 @@ html:not([lang="en"]) .lm-help h2 {
   text-align: center;
 }
 
+.profile-card-auth > #gate-copy {
+  margin-bottom: 18px;
+}
+
 .login-role-switch {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
-  margin: 18px 0 16px;
+  margin: 0 0 14px;
 }
 
 .login-role-btn {
@@ -4728,9 +4733,9 @@ html:not([lang="en"]) .lm-help h2 {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin: 18px 0 14px;
+  margin: 16px 0 12px;
   color: #64748b;
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -4746,13 +4751,19 @@ html:not([lang="en"]) .lm-help h2 {
 
 .manual-profile-form {
   display: grid;
-  gap: 12px;
+  gap: 10px;
 }
 
 .manual-form-hint {
   margin: 0;
-  font-size: 0.86rem;
+  font-size: 0.84rem;
   color: #475569;
+}
+
+.manual-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
 }
 
 .manual-profile-form label {
@@ -4764,15 +4775,135 @@ html:not([lang="en"]) .lm-help h2 {
   display: none !important;
 }
 
+.manual-email-label:only-child,
+#manual-secondary-row:has(#manual-vehicle-wrap[hidden]) .manual-email-label {
+  grid-column: 1 / -1;
+}
+
 .manual-profile-form input {
   width: 100%;
-  min-height: 46px;
-  padding: 10px 12px;
+  min-height: 44px;
+  padding: 9px 12px;
   border: 1px solid #cbd5e1;
   border-radius: 10px;
   font-family: inherit;
   font-size: 16px;
   box-sizing: border-box;
+}
+
+/* Workspace Hero & Identity */
+.profile-workspace {
+  display: grid;
+  gap: 18px;
+}
+
+.profile-workspace[hidden],
+.portal-shell[hidden],
+.admin-subfilters[hidden],
+.admin-fresh-strip[hidden] {
+  display: none !important;
+}
+
+.dash-hero {
+  margin-bottom: 0;
+  padding: 18px 22px;
+}
+
+.dash-avatar-fallback {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.18);
+  border: 2px solid rgba(255, 255, 255, 0.55);
+  font-family: Outfit, sans-serif;
+  font-weight: 800;
+  font-size: 1.25rem;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.dash-avatar-fallback[hidden] {
+  display: none !important;
+}
+
+.dash-role-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.profile-role-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  color: #e0f2fe;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.profile-lock-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(34, 197, 94, 0.24);
+  color: #dcfce7;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.profile-lock-pill[hidden] {
+  display: none !important;
+}
+
+.hero-quick-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+  font-size: 0.86rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.hero-quick-link[hidden] {
+  display: none !important;
+}
+
+.portal-shell {
+  display: grid;
+  gap: 16px;
+}
+
+.identity-strip {
+  background: #fff;
+  border: 1px solid #dbeafe;
+  border-radius: 16px;
+  padding: 16px 20px;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.04);
+  display: grid;
+  gap: 12px;
+}
+
+.identity-strip h2 {
+  margin: 0 0 2px;
+  font-size: 1.05rem;
+}
+
+.identity-strip .dash-hint {
+  margin: 0;
+  font-size: 0.86rem;
 }
 
 .details-form {
@@ -4787,56 +4918,229 @@ html:not([lang="en"]) .lm-help h2 {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
-/* Customer Portal */
-.customer-panel-head {
+.inline-link-btn {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: #0284c7;
+  font-family: inherit;
+  font-size: 0.94rem;
+  font-weight: 800;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.driver-veh-quick {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 12px;
+  gap: 8px;
+  margin-top: 10px;
 }
 
-.customer-panel-head .dash-hint {
-  margin-bottom: 0;
+.driver-veh-quick[hidden] {
+  display: none !important;
 }
 
-.customer-stats {
+.driver-veh-quick input {
+  min-height: 38px;
+  padding: 6px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.92rem;
+}
+
+/* KPI Strip */
+.kpi-grid {
   display: grid;
+  gap: 12px;
+}
+
+.kpi-grid-4 {
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-  margin-bottom: 14px;
 }
 
-.stat-pill {
-  padding: 12px 14px;
-  border-radius: 12px;
+.kpi-grid-5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.kpi-card {
+  display: grid;
+  gap: 3px;
+  text-align: left;
+  padding: 14px 16px;
+  border-radius: 14px;
   border: 1px solid #dbeafe;
-  background: linear-gradient(180deg, #f8fbff 0%, #fff 100%);
+  background: #fff;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+  font-family: inherit;
+  transition: border-color 0.15s ease, transform 0.15s ease;
 }
 
-.stat-pill span {
-  display: block;
+button.kpi-card {
+  cursor: pointer;
+}
+
+button.kpi-card:hover {
+  border-color: #0284c7;
+  transform: translateY(-1px);
+}
+
+.kpi-card.is-alert {
+  border-color: #38bdf8;
+  background: linear-gradient(180deg, #eff6ff 0%, #fff 100%);
+}
+
+.kpi-card.is-live-kpi {
+  border-color: #86efac;
+  background: linear-gradient(180deg, #f0fdf4 0%, #fff 100%);
+}
+
+.kpi-card span {
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: #64748b;
 }
 
-.stat-pill strong {
-  display: block;
-  margin-top: 2px;
+.kpi-card strong {
   font-family: Outfit, "DM Sans", sans-serif;
-  font-size: 1.35rem;
+  font-size: 1.55rem;
+  line-height: 1.1;
   color: #0b2748;
 }
 
+.kpi-card small {
+  font-size: 0.78rem;
+  color: #475569;
+}
+
+/* Segregated Toolbar, Search & Tabs */
+.portal-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.portal-toolbar .dash-hint {
+  margin-bottom: 0;
+}
+
+.portal-toolbar-right,
+.admin-head-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.portal-search {
+  min-height: 40px;
+  min-width: 240px;
+  padding: 7px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background: #f8fafc;
+  font-family: inherit;
+  font-size: 0.9rem;
+}
+
+.portal-search:focus {
+  outline: none;
+  border-color: #0284c7;
+  background: #fff;
+}
+
+.seg-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #e2e8f0;
+  margin-bottom: 14px;
+}
+
+.seg-tab {
+  min-height: 38px;
+  padding: 7px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: #334155;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.seg-tab.is-active {
+  background: #0b2748;
+  border-color: #0b2748;
+  color: #fff;
+}
+
+.admin-subfilters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.admin-fresh-strip {
+  margin-bottom: 14px;
+}
+
+.admin-fresh-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #eff6ff;
+  border: 1px solid #7dd3fc;
+}
+
+.admin-fresh-banner > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  color: #0c4a6e;
+}
+
+/* Lifecycle Badges */
+.lead-badge.is-assigned {
+  background: #ede9fe;
+  color: #5b21b6;
+}
+
+.lead-badge.is-transit {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.lead-badge.is-reached {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.lead-badge.is-lr-issued {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+/* Customer & Driver Cards */
 .customer-trip-list,
 .driver-trip-list {
   display: grid;
   gap: 16px;
-  margin-top: 14px;
 }
 
 .cust-trip-card,
@@ -4845,14 +5149,14 @@ html:not([lang="en"]) .lm-help h2 {
   border-radius: 16px;
   padding: 18px;
   background: #fff;
-  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.04);
   display: grid;
   gap: 14px;
 }
 
 .cust-trip-card.is-accepted {
   border-color: #86efac;
-  background: linear-gradient(180deg, #f7fee7 0%, #ffffff 120px);
+  background: linear-gradient(180deg, #f7fee7 0%, #ffffff 110px);
 }
 
 .driver-trip-card.is-sharing {
@@ -4969,6 +5273,16 @@ html:not([lang="en"]) .lm-help h2 {
   gap: 14px;
 }
 
+.cust-accepted-panel.has-map-split {
+  grid-template-columns: 1.25fr 0.95fr;
+  align-items: stretch;
+}
+
+.cust-tracking-main {
+  display: grid;
+  gap: 12px;
+}
+
 .cust-driver-row {
   display: flex;
   flex-wrap: wrap;
@@ -5006,7 +5320,7 @@ html:not([lang="en"]) .lm-help h2 {
 
 .journey-tracker {
   display: grid;
-  gap: 10px;
+  gap: 8px;
   padding-top: 10px;
   border-top: 1px solid #dbeafe;
 }
@@ -5046,7 +5360,7 @@ html:not([lang="en"]) .lm-help h2 {
   height: 12px;
   border-radius: 999px;
   background: #e2e8f0;
-  margin: 6px 0;
+  margin: 4px 0;
 }
 
 .journey-bar-fill {
@@ -5087,7 +5401,7 @@ html:not([lang="en"]) .lm-help h2 {
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
-  font-size: 0.92rem;
+  font-size: 0.9rem;
   color: #0f172a;
 }
 
@@ -5114,7 +5428,8 @@ html:not([lang="en"]) .lm-help h2 {
 
 .cust-mini-map {
   width: 100%;
-  height: 220px;
+  min-height: 230px;
+  height: 100%;
   border-radius: 12px;
   border: 1px solid #cbd5e1;
   overflow: hidden;
@@ -5161,7 +5476,7 @@ html:not([lang="en"]) .lm-help h2 {
   color: #334155;
 }
 
-/* Driver (Verified Truck Partner) Portal */
+/* Driver Portal */
 .driver-site-box {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -5216,14 +5531,40 @@ html:not([lang="en"]) .lm-help h2 {
   gap: 8px;
 }
 
-/* Admin Dispatch & LR Tools */
-.admin-assign-box {
-  border: 1px solid #dbeafe;
+/* Segregated 2-Column Admin Dispatch Cards, Fleet & Partners */
+.admin-lead-top-split {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.admin-quick-comm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.admin-card-columns {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 14px;
+  align-items: start;
+}
+
+.admin-col-box {
+  border: 1px solid #e2e8f0;
   border-radius: 12px;
-  padding: 12px 14px;
-  background: #f8fbff;
+  padding: 14px;
+  background: #f8fafc;
   display: grid;
   gap: 10px;
+}
+
+.admin-col-dispatch {
+  background: #f8fbff;
+  border-color: #dbeafe;
 }
 
 .admin-assign-head {
@@ -5236,9 +5577,9 @@ html:not([lang="en"]) .lm-help h2 {
 
 .admin-assigned-summary {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 8px;
-  padding: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+  padding: 10px 12px;
   background: #fff;
   border: 1px solid #e2e8f0;
   border-radius: 10px;
@@ -5259,31 +5600,34 @@ html:not([lang="en"]) .lm-help h2 {
   overflow-wrap: anywhere;
 }
 
-.admin-live-gps {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
+.admin-assigned-summary a {
+  color: #0284c7;
+  text-decoration: none;
+}
+
+.admin-gps-readout {
+  display: grid;
+  gap: 6px;
   padding: 8px 10px;
-  background: #ecfdf5;
-  border: 1px solid #bbf7d0;
   border-radius: 10px;
+  background: #fff;
+  border: 1px solid #dbeafe;
 }
 
-.admin-live-gps .live-gps-dot {
-  margin-top: 5px;
-}
-
-.admin-live-gps p {
-  margin: 2px 0 0;
+.admin-live-gps-addr {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
   font-size: 0.82rem;
-  color: #334155;
+  color: #0f172a;
 }
 
 .admin-assign-form {
   display: grid;
-  grid-template-columns: 1.4fr 1fr 1fr 0.8fr auto;
+  grid-template-columns: 1fr 1fr;
   gap: 8px;
-  align-items: center;
 }
 
 .admin-assign-form input {
@@ -5291,9 +5635,23 @@ html:not([lang="en"]) .lm-help h2 {
   padding: 7px 10px;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
+  background: #fff;
   font-family: inherit;
   font-size: 0.88rem;
   min-width: 0;
+}
+
+.admin-assign-submit {
+  grid-column: 1 / -1;
+}
+
+.admin-inline-msg {
+  margin: 0;
+}
+
+.admin-col-workflow .admin-lead-notes {
+  border-top: 1px solid #e2e8f0;
+  padding-top: 10px;
 }
 
 .admin-action-btn.is-lr {
@@ -5332,6 +5690,107 @@ html:not([lang="en"]) .lm-help h2 {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+/* Live Fleet & Partner Directory Sections */
+.fleet-cards-grid,
+.partner-dir-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.fleet-card,
+.partner-dir-card {
+  border: 1px solid #dbeafe;
+  border-radius: 14px;
+  padding: 16px;
+  background: #fff;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+  display: grid;
+  gap: 12px;
+}
+
+.fleet-card-head,
+.partner-dir-card header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.fleet-card-head h3,
+.partner-dir-card h3 {
+  margin: 6px 0 0;
+  font-size: 1.05rem;
+}
+
+.fleet-card-head h3 span {
+  color: #0284c7;
+}
+
+.fleet-veh-tag {
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: #0b2748;
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.fleet-meta-grid,
+.partner-dir-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 12px;
+  margin: 0;
+  padding: 10px 12px;
+  background: #f8fafc;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+}
+
+.fleet-meta-grid span,
+.partner-dir-facts dt {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #64748b;
+}
+
+.fleet-meta-grid strong,
+.partner-dir-facts dd {
+  margin: 2px 0 0;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #0f172a;
+  overflow-wrap: anywhere;
+}
+
+.fleet-meta-grid a {
+  color: #0284c7;
+  text-decoration: none;
+}
+
+.fleet-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.lr-cell-sub {
+  margin-top: 2px;
+  font-size: 0.78rem;
+  color: #64748b;
+}
+
+.lr-ledger-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 /* Modals */
@@ -5742,9 +6201,17 @@ html:not([lang="en"]) .lm-help h2 {
   border-top: 0;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 980px) {
+  .kpi-grid-5,
+  .kpi-grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-card-columns,
+  .cust-accepted-panel.has-map-split,
+  .fleet-cards-grid,
+  .partner-dir-grid,
   .details-form,
-  .admin-assign-form,
   .lr-grid-2,
   .lr-grid-4,
   .driver-site-box {
@@ -5753,7 +6220,6 @@ html:not([lang="en"]) .lm-help h2 {
 
   .locked-grid-3,
   .locked-grid-4,
-  .customer-stats,
   .cust-trip-specs,
   .cycle-stepper,
   .lr-grid-3 {
@@ -5761,13 +6227,24 @@ html:not([lang="en"]) .lm-help h2 {
   }
 }
 
-@media (max-width: 560px) {
+@media (max-width: 580px) {
   .login-role-switch,
+  .manual-grid-2,
+  .kpi-grid-5,
+  .kpi-grid-4,
   .locked-grid-3,
   .locked-grid-4,
-  .customer-stats,
-  .cust-trip-specs {
+  .cust-trip-specs,
+  .admin-assign-form,
+  .admin-assigned-summary,
+  .fleet-meta-grid,
+  .partner-dir-facts {
     grid-template-columns: 1fr;
+  }
+
+  .portal-search {
+    min-width: 0;
+    width: 100%;
   }
 }
 
