@@ -2417,6 +2417,357 @@ html:not([lang="en"]) .play-head-copy h1 {
   white-space: nowrap;
 }
 
+.admin-panel-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.admin-head-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.admin-tool-btn {
+  min-height: 38px;
+  padding: 6px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  background: #fff;
+  color: #0f172a;
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.admin-tool-btn.is-active {
+  background: #e0f2fe;
+  border-color: #0284c7;
+  color: #0369a1;
+}
+
+.admin-notifications {
+  background: linear-gradient(180deg, #eff6ff 0%, #ffffff 100%);
+  border: 1.5px solid #38bdf8;
+  border-radius: 16px;
+  padding: 16px;
+  box-shadow: 0 12px 30px rgba(2, 132, 199, 0.12);
+}
+
+.admin-notifications[hidden] {
+  display: none !important;
+}
+
+.admin-notif-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.admin-notif-head h3 {
+  margin: 0;
+  font-size: 1rem;
+  color: #0369a1;
+}
+
+.admin-notif-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #0284c7;
+  box-shadow: 0 0 0 4px rgba(2, 132, 199, 0.2);
+}
+
+.admin-notif-list,
+.admin-cards-grid {
+  display: grid;
+  gap: 14px;
+}
+
+.admin-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.admin-filter-btn {
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  background: #fff;
+  color: #334155;
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.admin-filter-btn.is-active {
+  background: #0284c7;
+  border-color: #0284c7;
+  color: #fff;
+}
+
+.admin-lead-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 18px;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
+  display: grid;
+  gap: 14px;
+}
+
+.admin-lead-card.is-notif {
+  border-color: #38bdf8;
+}
+
+.admin-lead-card.is-booked {
+  border-color: #bbf7d0;
+  background: linear-gradient(180deg, #f0fdf4 0%, #fff 40%);
+}
+
+.admin-lead-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.admin-lead-head-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.lead-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.lead-badge.is-fresh {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+.lead-badge.is-followup {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.lead-badge.is-booked {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.admin-lead-time,
+.admin-lead-id {
+  font-size: 0.8rem;
+  color: #64748b;
+  font-weight: 600;
+}
+
+.admin-lead-route h3 {
+  margin: 0;
+  font-size: 1.15rem;
+  font-family: Outfit, "DM Sans", sans-serif;
+  color: #0b1220;
+}
+
+.admin-lead-route h3 span {
+  color: #0284c7;
+}
+
+.admin-lead-addrs {
+  margin: 4px 0 0;
+  font-size: 0.84rem;
+  color: #475569;
+}
+
+.admin-lead-facts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px 14px;
+  margin: 0;
+  padding: 12px 14px;
+  background: #f8fafc;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+}
+
+.admin-lead-facts dt {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+
+.admin-lead-facts dd {
+  margin: 2px 0 0;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #0f172a;
+  overflow-wrap: anywhere;
+}
+
+.admin-lead-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 7px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  color: #0f172a;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.admin-action-btn:hover {
+  background: #f8fafc;
+}
+
+.admin-action-btn.is-call {
+  background: #0284c7;
+  border-color: #0284c7;
+  color: #fff;
+}
+
+.admin-action-btn.is-call:hover {
+  background: #0369a1;
+}
+
+.admin-action-btn.is-wa {
+  background: #16a34a;
+  border-color: #16a34a;
+  color: #fff;
+}
+
+.admin-action-btn.is-wa:hover {
+  background: #15803d;
+}
+
+.admin-action-btn.is-book {
+  background: #ecfdf5;
+  border-color: #86efac;
+  color: #166534;
+}
+
+.admin-action-btn.is-followup {
+  background: #fffbeb;
+  border-color: #fcd34d;
+  color: #92400e;
+}
+
+.admin-action-btn.is-delete {
+  color: #b91c1c;
+  border-color: #fecaca;
+}
+
+.admin-action-btn.is-danger {
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #fff;
+}
+
+.admin-booked-tag {
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: #166534;
+  padding: 4px 10px;
+}
+
+.admin-lead-notes {
+  border-top: 1px solid #e2e8f0;
+  padding-top: 12px;
+  display: grid;
+  gap: 8px;
+}
+
+.admin-notes-head {
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #475569;
+}
+
+.admin-note-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.admin-note-list li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  background: #f8fafc;
+  border-radius: 8px;
+  font-size: 0.86rem;
+}
+
+.admin-note-text {
+  color: #0f172a;
+  font-weight: 500;
+}
+
+.admin-note-meta {
+  color: #64748b;
+  font-size: 0.76rem;
+}
+
+.admin-note-empty {
+  margin: 0;
+  font-size: 0.82rem;
+  color: #64748b;
+}
+
+.admin-note-form {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+}
+
+.admin-note-form input {
+  min-height: 38px;
+  padding: 8px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.9rem;
+}
+
 @media (max-width: 700px) {
   .admin-card-top,
   .admin-bid {
@@ -2426,6 +2777,14 @@ html:not([lang="en"]) .play-head-copy h1 {
 
   .admin-bid .submit-btn {
     width: 100%;
+  }
+
+  .admin-lead-facts {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .admin-note-form {
+    grid-template-columns: 1fr;
   }
 }
 

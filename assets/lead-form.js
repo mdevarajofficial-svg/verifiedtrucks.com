@@ -337,15 +337,52 @@ function escapeMail(s) {
     .replaceAll('"', "&quot;");
 }
 
+function formatAlertTime(ms) {
+  return new Date(ms || Date.now()).toLocaleString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+function buildWhatsAppConfirmUrl(details) {
+  const digits = String(details.contactPhone || "").replace(/\D/g, "");
+  if (!digits) return "";
+  const waPhone = digits.length === 10 ? `91${digits}` : digits;
+  const lines = [
+    "Hello! Greetings from Verified Trucks.",
+    "We received your truck booking requirement. Please confirm these details:",
+    `• Pickup: ${details.loadingLocation}`,
+    `• Drop: ${details.unloadingLocation}`,
+    `• Size: ${details.sizeFeet} ft`,
+    `• Body type: ${details.bodyType}`,
+    `• Vehicle model: ${details.vehicleName}`,
+    `• Weight: ${details.tonnage} T`,
+  ];
+  if (details.distanceKm != null) lines.push(`• Distance: ${details.distanceKm} km`);
+  if (details.travelTime) lines.push(`• Est. travel time: ${details.travelTime}`);
+  lines.push("Please confirm so we can share the freight quote and assign your vehicle.");
+  return `https://wa.me/${waPhone}?text=${encodeURIComponent(lines.join("\n"))}`;
+}
+
 function loadAlertHtml(details) {
+  const postedTime = formatAlertTime(details.createdAtMs);
+  const waUrl = buildWhatsAppConfirmUrl(details);
+  const phoneDigits = String(details.contactPhone || "").replace(/\D/g, "");
+  const telHref = phoneDigits.length === 10 ? `tel:+91${phoneDigits}` : `tel:${phoneDigits}`;
   const rows = [
-    ["Pickup location", details.loadingLocation],
-    ["Drop location", details.unloadingLocation],
-    ["Vehicle type", `${details.sizeFeet} ft · ${details.bodyType} · ${details.vehicleName}`],
+    ["Pickup location", details.pickupAddress && details.pickupAddress !== details.loadingLocation ? `${details.loadingLocation} (${details.pickupAddress})` : details.loadingLocation],
+    ["Drop location", details.dropAddress && details.dropAddress !== details.unloadingLocation ? `${details.unloadingLocation} (${details.dropAddress})` : details.unloadingLocation],
+    ["Size", `${details.sizeFeet} ft`],
+    ["Body type", details.bodyType],
+    ["Vehicle model", details.vehicleName],
     ["Weight", `${details.tonnage} T`],
     ["Contact number", details.contactPhone],
     ["Total distance", details.distanceKm != null ? `${details.distanceKm} km` : "—"],
     ["Travel time", details.travelTime || "—"],
+    ["Posted time", postedTime],
     ["Load ID", details.loadId],
   ];
   const bodyRows = rows.map(([label, value]) => `
@@ -359,13 +396,20 @@ function loadAlertHtml(details) {
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #ececec;border-radius:12px;overflow:hidden;">
     <tr>
       <td style="padding:20px 24px;background:#0284c7;color:#fff;">
-        <div style="font-size:12px;letter-spacing:0.14em;text-transform:uppercase;opacity:0.85;">Verified Trucks</div>
-        <div style="font-size:20px;font-weight:700;margin-top:6px;">New load posted</div>
+        <div style="font-size:12px;letter-spacing:0.14em;text-transform:uppercase;opacity:0.85;">Verified Trucks · Fresh Lead</div>
+        <div style="font-size:20px;font-weight:700;margin-top:6px;">${escapeMail(details.loadingLocation)} → ${escapeMail(details.unloadingLocation)}</div>
+        <div style="font-size:13px;opacity:0.9;margin-top:4px;">Posted ${escapeMail(postedTime)}</div>
       </td>
     </tr>
     <tr>
-      <td style="padding:8px 12px 20px;">
+      <td style="padding:8px 12px 16px;">
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0">${bodyRows}</table>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:0 20px 22px;">
+        <a href="${escapeMail(telHref)}" style="display:inline-block;padding:10px 16px;background:#0284c7;color:#fff;text-decoration:none;border-radius:8px;font-weight:700;font-size:14px;margin-right:8px;">Call ${escapeMail(details.contactPhone)}</a>
+        ${waUrl ? `<a href="${escapeMail(waUrl)}" style="display:inline-block;padding:10px 16px;background:#16a34a;color:#fff;text-decoration:none;border-radius:8px;font-weight:700;font-size:14px;">WhatsApp Confirm</a>` : ""}
       </td>
     </tr>
   </table>
@@ -374,13 +418,15 @@ function loadAlertHtml(details) {
 }
 
 async function sendLoadAlert(details) {
+  const postedTime = formatAlertTime(details.createdAtMs);
   await addDoc(collection(db, "mail"), {
-    to: ["nivinnya@gmail.com"],
+    to: ["mdevarajofficial@gmail.com"],
     message: {
-      subject: `New load: ${details.loadingLocation} → ${details.unloadingLocation}`,
+      subject: `Fresh lead: ${details.loadingLocation} → ${details.unloadingLocation} (${details.sizeFeet} ft ${details.bodyType})`,
       text: [
-        `Pickup: ${details.loadingLocation}`,
-        `Drop: ${details.unloadingLocation}`,
+        `Fresh Lead — ${postedTime}`,
+        `Pickup: ${details.loadingLocation}${details.pickupAddress ? ` (${details.pickupAddress})` : ""}`,
+        `Drop: ${details.unloadingLocation}${details.dropAddress ? ` (${details.dropAddress})` : ""}`,
         `Vehicle: ${details.sizeFeet} ft · ${details.bodyType} · ${details.vehicleName}`,
         `Weight: ${details.tonnage} T`,
         `Contact: ${details.contactPhone}`,
@@ -462,15 +508,18 @@ form.addEventListener("submit", async (e) => {
   }
 
   try {
+    const createdAtMs = Date.now();
     const distanceKm = routeKm?.km ?? null;
     const distanceMeters = routeKm?.meters ?? null;
     const durationSec = Number.isFinite(routeKm?.durationSec) ? routeKm.durationSec : null;
     const travelTime = formatTravelTime(durationSec);
+    const pickupAddress = pickupPlace?.address || loadingLocation;
+    const dropAddress = dropPlace?.address || unloadingLocation;
     const loadRef = await addDoc(collection(db, "loads"), {
       loadingLocation,
       unloadingLocation,
-      pickupAddress: pickupPlace?.address || loadingLocation,
-      dropAddress: dropPlace?.address || unloadingLocation,
+      pickupAddress,
+      dropAddress,
       pickupLat: pickupPlace?.lat ?? null,
       pickupLng: pickupPlace?.lng ?? null,
       dropLat: dropPlace?.lat ?? null,
@@ -498,13 +547,15 @@ form.addEventListener("submit", async (e) => {
       posterUid: signedInUser?.uid || null,
       customerUid: signedInUser?.uid || null,
       createdAt: serverTimestamp(),
-      createdAtMs: Date.now(),
+      createdAtMs,
     });
     const leadRef = await addDoc(collection(db, "leads"), {
       loadId: loadRef.id,
       posterUid: signedInUser?.uid || null,
       loadingLocation,
       unloadingLocation,
+      pickupAddress,
+      dropAddress,
       sizeFeet,
       bodyType,
       tonnage,
@@ -527,12 +578,14 @@ form.addEventListener("submit", async (e) => {
       status: "searching",
       timerEndsAt: endsAt,
       createdAt: serverTimestamp(),
-      createdAtMs: Date.now(),
+      createdAtMs,
     });
     try {
       await sendLoadAlert({
         loadingLocation,
         unloadingLocation,
+        pickupAddress,
+        dropAddress,
         sizeFeet,
         bodyType,
         vehicleName: vehicle.name,
@@ -541,6 +594,8 @@ form.addEventListener("submit", async (e) => {
         distanceKm,
         travelTime,
         loadId: loadRef.id,
+        leadId: leadRef.id,
+        createdAtMs,
       });
     } catch (mailErr) {
       console.error(mailErr);

@@ -104,10 +104,18 @@
       </section>
 
       <section id="admin-panel" class="admin-panel" hidden>
-        <div class="admin-panel-head">
-          <h2>Lead leaderboard</h2>
-          <p class="dash-hint">Fresh posts on top — from, to, size, tonnage, distance, phone, and loading time.</p>
+        <div class="admin-panel-head admin-panel-top">
+          <div>
+            <h2>Leads &amp; notifications</h2>
+            <p class="dash-hint">Fresh lead alerts and captured booking cards — call, WhatsApp confirm, mark booked, follow up, add notes, or delete.</p>
+          </div>
+          <div class="admin-head-controls">
+            <button type="button" class="admin-tool-btn" id="admin-notif-toggle">Enable alerts</button>
+            <button type="button" class="admin-tool-btn" id="admin-mark-seen" hidden>Mark fresh seen</button>
+          </div>
         </div>
+        <section id="admin-notifications" class="admin-notifications" hidden aria-live="polite"></section>
+        <div id="admin-filters" class="admin-filters" role="tablist" aria-label="Filter leads"></div>
         <div id="admin-board" class="admin-board"></div>
       </section>
     </div>

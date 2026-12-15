@@ -116,13 +116,13 @@ service cloud.firestore {
       allow create: if true;
       allow read: if true;
       allow update: if isAdmin() || bookedKeys();
-      allow delete: if false;
+      allow delete: if isAdmin();
     }
 
     match /mail/{mailId} {
       allow create: if request.resource.data.keys().hasAll(['to', 'message'])
         && request.resource.data.to.size() == 1
-        && request.resource.data.to[0] == 'nivinnya@gmail.com';
+        && request.resource.data.to[0] == 'mdevarajofficial@gmail.com';
       allow read, update, delete: if false;
     }
   }
