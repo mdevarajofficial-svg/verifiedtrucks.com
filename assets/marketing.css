@@ -6248,36 +6248,36 @@ button.kpi-card:hover {
   }
 }
 
-/* ==================== FUTURISTIC ANDROID APP THEME (.profile-shell-body) ==================== */
+/* ==================== LIGHT MATERIAL-3 ANDROID APP THEME (.profile-shell-body) ==================== */
 .profile-shell-body {
   background:
-    radial-gradient(840px 420px at 12% -4%, rgba(56, 189, 248, 0.13), transparent 62%),
-    radial-gradient(680px 380px at 90% 6%, rgba(14, 165, 233, 0.09), transparent 60%),
-    #070d19;
-  color: #e2e8f0;
+    radial-gradient(840px 420px at 12% -4%, rgba(14, 165, 233, 0.1), transparent 62%),
+    radial-gradient(680px 380px at 90% 6%, rgba(56, 189, 248, 0.08), transparent 60%),
+    #f1f5f9;
+  color: #0f172a;
   min-height: 100vh;
 }
 
 .profile-shell-body header {
-  background: rgba(9, 16, 32, 0.94);
+  background: rgba(255, 255, 255, 0.94);
   backdrop-filter: blur(12px);
-  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+  border-bottom: 1px solid #e2e8f0;
 }
 
 .profile-shell-body .header-brand {
-  color: #f8fafc;
+  color: #0f172a;
 }
 
 .profile-shell-body .site-nav a {
-  color: #cbd5e1;
+  color: #334155;
   border-radius: 10px;
 }
 
 .profile-shell-body .site-nav a:hover,
 .profile-shell-body .site-nav a:focus,
 .profile-shell-body .site-nav a[aria-current="page"] {
-  color: #38bdf8;
-  background: rgba(56, 189, 248, 0.14);
+  color: #0284c7;
+  background: #e0f2fe;
 }
 
 .profile-shell-body .site-nav a.nav-download {
@@ -6286,9 +6286,9 @@ button.kpi-card:hover {
 }
 
 .profile-shell-body .site-footer {
-  background: #050a14;
-  color: #94a3b8;
-  border-top: 1px solid rgba(148, 163, 184, 0.14);
+  background: #ffffff;
+  color: #475569;
+  border-top: 1px solid #e2e8f0;
 }
 
 .profile-shell-body .profile-page {
@@ -6305,11 +6305,11 @@ button.kpi-card:hover {
 .profile-shell-body .dash-panel,
 .profile-shell-body .identity-strip,
 .profile-shell-body .kpi-card {
-  background: #0d1526;
-  border: 1px solid rgba(148, 163, 184, 0.18);
+  background: #ffffff;
+  border: 1px solid #dbe4f0;
   border-radius: 18px;
-  box-shadow: 0 10px 28px rgba(2, 6, 23, 0.42);
-  color: #f1f5f9;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+  color: #0f172a;
 }
 
 .profile-shell-body .identity-strip {
@@ -6322,35 +6322,35 @@ button.kpi-card:hover {
 
 .profile-shell-body .profile-kicker,
 .profile-shell-body .cust-sub-kicker {
-  color: #38bdf8;
+  color: #0284c7;
 }
 
 .profile-shell-body .dash-hint,
 .profile-shell-body .profile-card #gate-copy,
 .profile-shell-body .manual-form-hint,
 .profile-shell-body .profile-email {
-  color: #94a3b8;
+  color: #475569;
 }
 
 .profile-shell-body .login-role-btn {
-  background: #141f38;
-  border-color: rgba(148, 163, 184, 0.22);
+  background: #f8fafc;
+  border-color: #cbd5e1;
   border-radius: 14px;
-  color: #e2e8f0;
+  color: #0f172a;
 }
 
 .profile-shell-body .login-role-btn span {
-  color: #94a3b8;
+  color: #475569;
 }
 
 .profile-shell-body .login-role-btn.is-active {
-  background: rgba(14, 165, 233, 0.14);
-  border-color: #38bdf8;
-  box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.45);
+  background: #eff6ff;
+  border-color: #0284c7;
+  box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.16);
 }
 
 .profile-shell-body .login-role-btn.is-active strong {
-  color: #7dd3fc;
+  color: #0369a1;
 }
 
 .profile-shell-body .auth-divider {
@@ -6359,7 +6359,7 @@ button.kpi-card:hover {
 
 .profile-shell-body .auth-divider::before,
 .profile-shell-body .auth-divider::after {
-  background: rgba(148, 163, 184, 0.2);
+  background: #e2e8f0;
 }
 
 .profile-shell-body .manual-profile-form input,
@@ -6370,10 +6370,10 @@ button.kpi-card:hover {
 .profile-shell-body .admin-note-form input,
 .profile-shell-body .admin-progress-form input[type="text"],
 .profile-shell-body .admin-pct-input-wrap input {
-  background: #141f38;
-  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
   border-radius: 12px;
-  color: #f8fafc;
+  color: #0f172a;
 }
 
 .profile-shell-body .manual-profile-form input::placeholder,
@@ -6382,7 +6382,7 @@ button.kpi-card:hover {
 .profile-shell-body .admin-assign-form input::placeholder,
 .profile-shell-body .admin-note-form input::placeholder,
 .profile-shell-body .admin-progress-form input::placeholder {
-  color: #64748b;
+  color: #94a3b8;
 }
 
 .profile-shell-body .manual-profile-form input:focus,
@@ -6393,28 +6393,69 @@ button.kpi-card:hover {
 .profile-shell-body .admin-progress-form input[type="text"]:focus,
 .profile-shell-body .admin-pct-input-wrap input:focus {
   outline: none;
-  border-color: #38bdf8;
-  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
+  border-color: #0284c7;
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.14);
 }
 
 .profile-shell-body .dash-hero {
   background:
-    radial-gradient(85% 120% at 8% 0%, rgba(56, 189, 248, 0.24), transparent 60%),
-    linear-gradient(135deg, #0b162d 0%, #0f294a 55%, #0e4a73 100%);
-  border: 1px solid rgba(56, 189, 248, 0.28);
+    radial-gradient(80% 120% at 8% 0%, rgba(14, 165, 233, 0.16), transparent 60%),
+    linear-gradient(135deg, #ffffff 0%, #f0f9ff 62%, #e0f2fe 100%);
+  border: 1px solid #bae6fd;
   border-radius: 20px;
   padding: 16px 20px;
-  box-shadow: 0 14px 34px rgba(2, 6, 23, 0.48);
+  color: #0f172a;
+  box-shadow: 0 8px 24px rgba(2, 132, 199, 0.08);
 }
 
-.profile-shell-body .dash-logout,
+.profile-shell-body .dash-hero h1 {
+  color: #0f172a;
+}
+
+.profile-shell-body .dash-hero .profile-email {
+  color: #475569;
+}
+
+.profile-shell-body .dash-avatar {
+  border-color: #bae6fd;
+}
+
+.profile-shell-body .dash-avatar-fallback {
+  background: #0284c7;
+  border-color: #ffffff;
+  color: #ffffff;
+}
+
+.profile-shell-body .profile-role-pill {
+  background: #0284c7;
+  color: #ffffff;
+}
+
+.profile-shell-body .profile-lock-pill {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.profile-shell-body .dash-hero .text-btn {
+  color: #0369a1;
+}
+
 .profile-shell-body .hero-quick-link {
+  background: #0284c7;
+  color: #ffffff;
   border-radius: 12px;
 }
 
 .profile-shell-body .dash-logout {
-  background: rgba(255, 255, 255, 0.94);
-  color: #091020;
+  background: #ffffff;
+  color: #0f172a;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+}
+
+.profile-shell-body .dash-logout:hover {
+  background: #f8fafc;
 }
 
 /* Android Material-3 Filled Text Boxes in Separate Columns */
@@ -6428,8 +6469,8 @@ button.kpi-card:hover {
 .profile-shell-body .fleet-meta-grid > div,
 .profile-shell-body .partner-dir-facts > div,
 .profile-shell-body .driver-site-box > div {
-  background: #141f38;
-  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: #f1f5f9;
+  border: 1px solid #dbe4f0;
   border-radius: 12px;
   padding: 10px 13px;
   display: grid;
@@ -6445,7 +6486,7 @@ button.kpi-card:hover {
   font-weight: 700;
   letter-spacing: 0.07em;
   text-transform: uppercase;
-  color: #94a3b8;
+  color: #64748b;
 }
 
 .profile-shell-body .filled-field-box strong,
@@ -6455,13 +6496,13 @@ button.kpi-card:hover {
   font-size: 0.94rem;
   font-weight: 700;
   line-height: 1.35;
-  color: #f8fafc;
+  color: #0f172a;
   overflow-wrap: anywhere;
 }
 
 .profile-shell-body .filled-field-box a,
 .profile-shell-body .inline-link-btn {
-  color: #38bdf8;
+  color: #0284c7;
   text-decoration: none;
 }
 
@@ -6475,60 +6516,60 @@ button.kpi-card:hover {
 }
 
 .profile-shell-body .kpi-card span {
-  color: #94a3b8;
+  color: #64748b;
 }
 
 .profile-shell-body .kpi-card strong {
-  color: #f8fafc;
+  color: #0f172a;
   font-size: 1.4rem;
   font-variant-numeric: tabular-nums;
 }
 
 .profile-shell-body .kpi-card small {
-  color: #94a3b8;
+  color: #475569;
 }
 
 .profile-shell-body .kpi-card.is-alert {
-  background: linear-gradient(180deg, rgba(14, 165, 233, 0.16) 0%, #0d1526 100%);
-  border-color: rgba(56, 189, 248, 0.45);
+  background: linear-gradient(180deg, #eff6ff 0%, #ffffff 100%);
+  border-color: #7dd3fc;
 }
 
 .profile-shell-body .kpi-card.is-live-kpi {
-  background: linear-gradient(180deg, rgba(34, 197, 94, 0.15) 0%, #0d1526 100%);
-  border-color: rgba(34, 197, 94, 0.45);
+  background: linear-gradient(180deg, #f0fdf4 0%, #ffffff 100%);
+  border-color: #86efac;
 }
 
 .profile-shell-body button.kpi-card:hover {
-  border-color: #38bdf8;
+  border-color: #0284c7;
 }
 
 .profile-shell-body .seg-tabs {
-  border-bottom-color: rgba(148, 163, 184, 0.16);
+  border-bottom-color: #e2e8f0;
 }
 
 .profile-shell-body .seg-tab,
 .profile-shell-body .admin-filter-btn {
-  background: #141f38;
-  border-color: rgba(148, 163, 184, 0.22);
+  background: #f8fafc;
+  border-color: #cbd5e1;
   border-radius: 12px;
-  color: #cbd5e1;
+  color: #334155;
 }
 
 .profile-shell-body .seg-tab.is-active,
 .profile-shell-body .admin-filter-btn.is-active {
   background: #0284c7;
-  border-color: #38bdf8;
+  border-color: #0284c7;
   color: #ffffff;
 }
 
 .profile-shell-body .admin-fresh-banner {
-  background: rgba(14, 165, 233, 0.12);
-  border-color: rgba(56, 189, 248, 0.38);
+  background: #eff6ff;
+  border-color: #7dd3fc;
   border-radius: 14px;
 }
 
 .profile-shell-body .admin-fresh-banner > div {
-  color: #e0f2fe;
+  color: #0c4a6e;
 }
 
 /* Zero-pill unboxed telemetry status labels */
@@ -6541,7 +6582,7 @@ button.kpi-card:hover {
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #7dd3fc;
+  color: #0369a1;
 }
 
 .status-tag::before {
@@ -6553,16 +6594,16 @@ button.kpi-card:hover {
   flex-shrink: 0;
 }
 
-.status-tag.is-fresh { color: #38bdf8; }
-.status-tag.is-followup { color: #fbbf24; }
+.status-tag.is-fresh { color: #0369a1; }
+.status-tag.is-followup { color: #b45309; }
 .status-tag.is-booked,
-.status-tag.is-reached { color: #4ade80; }
-.status-tag.is-assigned { color: #a78bfa; }
-.status-tag.is-transit { color: #38bdf8; }
-.status-tag.is-lr-issued { color: #fbbf24; }
+.status-tag.is-reached { color: #15803d; }
+.status-tag.is-assigned { color: #6d28d9; }
+.status-tag.is-transit { color: #0284c7; }
+.status-tag.is-lr-issued { color: #b45309; }
 
 .meta-sep {
-  color: #64748b;
+  color: #94a3b8;
   font-weight: 700;
   margin: 0 2px;
 }
@@ -6573,27 +6614,27 @@ button.kpi-card:hover {
 .profile-shell-body .admin-lead-card,
 .profile-shell-body .fleet-card,
 .profile-shell-body .partner-dir-card {
-  background: #0f182c;
-  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: #ffffff;
+  border: 1px solid #dbe4f0;
   border-radius: 20px;
   padding: 16px 18px;
-  box-shadow: 0 10px 28px rgba(2, 6, 23, 0.4);
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
   gap: 12px;
 }
 
 .profile-shell-body .cust-trip-card.is-accepted,
 .profile-shell-body .admin-lead-card.is-booked {
-  background: linear-gradient(180deg, rgba(14, 165, 233, 0.08) 0%, #0f182c 120px);
-  border-color: rgba(56, 189, 248, 0.34);
+  background: linear-gradient(180deg, #f0f9ff 0%, #ffffff 105px);
+  border-color: #93c5fd;
 }
 
 .profile-shell-body .cust-trip-card.is-reached,
 .profile-shell-body .fleet-card.is-reached {
-  border-color: rgba(74, 222, 128, 0.42);
+  border-color: #86efac;
 }
 
 .profile-shell-body .admin-lead-card.is-notif {
-  border-color: rgba(56, 189, 248, 0.5);
+  border-color: #38bdf8;
 }
 
 .cust-head-meta,
@@ -6607,16 +6648,16 @@ button.kpi-card:hover {
 .profile-shell-body .admin-lead-time,
 .profile-shell-body .admin-lead-id,
 .profile-shell-body .user-load-when {
-  color: #94a3b8;
+  color: #64748b;
   margin: 0;
 }
 
 .profile-shell-body .cust-quote-chip {
   border-radius: 10px;
   padding: 4px 10px;
-  background: rgba(56, 189, 248, 0.14);
-  border: 1px solid rgba(56, 189, 248, 0.38);
-  color: #e0f2fe;
+  background: #e0f2fe;
+  border: 1px solid #7dd3fc;
+  color: #0369a1;
   font-size: 0.82rem;
 }
 
@@ -6624,18 +6665,18 @@ button.kpi-card:hover {
 .profile-shell-body .admin-lead-route h3,
 .profile-shell-body .fleet-card-head h3,
 .profile-shell-body .partner-dir-card h3 {
-  color: #f8fafc;
+  color: #0f172a;
   font-size: 1.12rem;
 }
 
 .profile-shell-body .cust-trip-route span,
 .profile-shell-body .admin-lead-route h3 span,
 .profile-shell-body .fleet-card-head h3 span {
-  color: #38bdf8;
+  color: #0284c7;
 }
 
 .profile-shell-body .admin-lead-addrs {
-  color: #94a3b8;
+  color: #475569;
   font-size: 0.83rem;
 }
 
@@ -6662,7 +6703,7 @@ button.kpi-card:hover {
 .profile-shell-body .partner-dir-facts dt,
 .profile-shell-body .driver-site-box span,
 .profile-shell-body .admin-assigned-summary span {
-  color: #94a3b8;
+  color: #64748b;
 }
 
 .profile-shell-body .cust-trip-specs dd,
@@ -6671,7 +6712,7 @@ button.kpi-card:hover {
 .profile-shell-body .partner-dir-facts dd,
 .profile-shell-body .driver-site-box strong,
 .profile-shell-body .admin-assigned-summary strong {
-  color: #f8fafc;
+  color: #0f172a;
 }
 
 .cust-driver-telemetry {
@@ -6696,21 +6737,22 @@ button.kpi-card:hover {
 }
 
 .cust-driver-grid .filled-field-box {
-  border-color: rgba(56, 189, 248, 0.24);
+  background: #eff6ff;
+  border-color: #bfdbfe;
 }
 
 .cust-driver-grid .vehicle-code {
-  color: #7dd3fc;
+  color: #0369a1;
 }
 
 .cust-driver-grid .dl-code {
-  color: #e2e8f0;
+  color: #0f172a;
 }
 
 /* Separate Compact Vertical Vehicle Tracking Bar Box (Non-right-side) */
 .cust-tracking-box {
-  background: #111b31;
-  border: 1px solid rgba(56, 189, 248, 0.28);
+  background: #f8fbff;
+  border: 1px solid #bae6fd;
   border-radius: 16px;
   padding: 13px 15px;
   display: grid;
@@ -6724,7 +6766,7 @@ button.kpi-card:hover {
 .journey-status-line {
   font-size: 0.92rem;
   font-weight: 700;
-  color: #f8fafc;
+  color: #0f172a;
   margin-top: 2px;
 }
 
@@ -6737,36 +6779,36 @@ button.kpi-card:hover {
 .journey-pct-box strong {
   font-size: 1.18rem;
   line-height: 1;
-  color: #38bdf8;
+  color: #0284c7;
 }
 
 .journey-pct-box span {
   font-size: 0.7rem;
   text-transform: uppercase;
   letter-spacing: 0.07em;
-  color: #94a3b8;
+  color: #64748b;
 }
 
 .profile-shell-body .journey-status-pill {
   background: transparent;
   padding: 0;
-  color: #7dd3fc;
+  color: #0369a1;
   font-size: 0.86rem;
 }
 
 .journey-bar.is-futuristic {
   height: 10px;
   border-radius: 999px;
-  background: #080f1e;
-  border: 1px solid rgba(56, 189, 248, 0.28);
-  box-shadow: inset 0 2px 5px rgba(2, 6, 23, 0.7);
+  background: #e2e8f0;
+  border: 1px solid #cbd5e1;
+  box-shadow: inset 0 1px 3px rgba(15, 23, 42, 0.12);
   overflow: visible;
   margin: 2px 0;
 }
 
 .journey-bar.is-futuristic .journey-bar-fill {
-  background: linear-gradient(90deg, #0ea5e9 0%, #38bdf8 55%, #22c55e 100%);
-  box-shadow: 0 0 12px rgba(56, 189, 248, 0.42);
+  background: linear-gradient(90deg, #0284c7 0%, #0ea5e9 55%, #16a34a 100%);
+  box-shadow: 0 2px 8px rgba(2, 132, 199, 0.28);
   border-radius: 999px;
 }
 
@@ -6775,13 +6817,13 @@ button.kpi-card:hover {
 }
 
 .profile-shell-body .journey-endpoints {
-  color: #94a3b8;
+  color: #475569;
   font-size: 0.75rem;
 }
 
 .profile-shell-body .cycle-stepper {
-  background: #0c1426;
-  border-color: rgba(148, 163, 184, 0.15);
+  background: #ffffff;
+  border-color: #e2e8f0;
   border-radius: 10px;
   padding: 7px 10px;
   gap: 6px;
@@ -6796,23 +6838,23 @@ button.kpi-card:hover {
 .profile-shell-body .cycle-dot {
   width: 9px;
   height: 9px;
-  background: #334155;
-  border-color: #0c1426;
-  box-shadow: 0 0 0 1px #475569;
+  background: #cbd5e1;
+  border-color: #ffffff;
+  box-shadow: 0 0 0 1px #94a3b8;
 }
 
 .profile-shell-body .cycle-stepper li.is-done {
-  color: #7dd3fc;
+  color: #0369a1;
 }
 
 .profile-shell-body .cycle-stepper li.is-done .cycle-dot {
-  background: #22c55e;
-  box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.24);
+  background: #16a34a;
+  box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.22);
 }
 
 .profile-shell-body .cust-live-location {
-  background: #0c1426;
-  border: 1px solid rgba(148, 163, 184, 0.18);
+  background: #ffffff;
+  border: 1px solid #dbe4f0;
   border-radius: 12px;
   padding: 10px 12px;
   display: grid;
@@ -6821,13 +6863,13 @@ button.kpi-card:hover {
 
 .profile-shell-body .cust-mappls-addr,
 .profile-shell-body .driver-gps-note {
-  color: #f1f5f9;
+  color: #0f172a;
   font-size: 0.87rem;
 }
 
 .profile-shell-body .cust-mappls-time,
 .profile-shell-body .cust-mappls-wait {
-  color: #94a3b8;
+  color: #64748b;
   font-size: 0.78rem;
   margin: 0;
 }
@@ -6836,7 +6878,7 @@ button.kpi-card:hover {
   cursor: pointer;
   font-size: 0.78rem;
   font-weight: 700;
-  color: #38bdf8;
+  color: #0284c7;
   list-style: none;
   display: inline-flex;
   align-items: center;
@@ -6864,14 +6906,14 @@ button.kpi-card:hover {
 }
 
 .profile-shell-body .cust-mini-map {
-  border-color: rgba(56, 189, 248, 0.28);
+  border-color: #cbd5e1;
 }
 
 .checkpoint-mini-log {
   list-style: none;
   margin: 6px 0 0;
   padding: 8px 0 0;
-  border-top: 1px solid rgba(148, 163, 184, 0.14);
+  border-top: 1px solid #e2e8f0;
   display: grid;
   gap: 5px;
 }
@@ -6882,11 +6924,11 @@ button.kpi-card:hover {
   gap: 8px;
   align-items: baseline;
   font-size: 0.78rem;
-  color: #cbd5e1;
+  color: #334155;
 }
 
 .checkpoint-mini-log li span:first-child {
-  color: #38bdf8;
+  color: #0284c7;
   font-weight: 700;
 }
 
@@ -6897,47 +6939,47 @@ button.kpi-card:hover {
 
 .profile-shell-body .cust-lr-box,
 .profile-shell-body .admin-lr-banner {
-  background: rgba(34, 197, 94, 0.1);
-  border-color: rgba(74, 222, 128, 0.35);
+  background: #f0fdf4;
+  border-color: #86efac;
   border-radius: 14px;
 }
 
 .profile-shell-body .cust-lr-box strong,
 .profile-shell-body .admin-lr-banner strong {
-  color: #86efac;
+  color: #166534;
 }
 
 .profile-shell-body .cust-lr-box span,
 .profile-shell-body .admin-lr-banner span {
-  color: #cbd5e1;
+  color: #334155;
 }
 
 .profile-shell-body .driver-gps-box {
-  background: #111b31;
-  border: 1px solid rgba(56, 189, 248, 0.26);
+  background: #f8fbff;
+  border: 1px solid #bae6fd;
   border-radius: 16px;
 }
 
-/* Admin Futuristic Dispatch & Progress Update Controls */
+/* Admin Light Dispatch & Progress Update Controls */
 .profile-shell-body .admin-col-box {
-  background: #111b31;
-  border-color: rgba(148, 163, 184, 0.18);
+  background: #f8fafc;
+  border-color: #e2e8f0;
   border-radius: 14px;
 }
 
 .profile-shell-body .admin-col-dispatch {
-  background: #101b33;
-  border-color: rgba(56, 189, 248, 0.25);
+  background: #f8fbff;
+  border-color: #bae6fd;
 }
 
 .profile-shell-body .admin-gps-readout {
-  background: #0b1324;
-  border-color: rgba(148, 163, 184, 0.18);
+  background: #ffffff;
+  border-color: #dbeafe;
 }
 
 .profile-shell-body .admin-assigned-summary a,
 .profile-shell-body .fleet-meta-grid a {
-  color: #38bdf8;
+  color: #0284c7;
 }
 
 .admin-progress-module {
@@ -6945,18 +6987,18 @@ button.kpi-card:hover {
   gap: 8px;
   padding: 12px;
   border-radius: 12px;
-  background: #0b1324;
-  border: 1px solid rgba(56, 189, 248, 0.25);
+  background: #ffffff;
+  border: 1px solid #bae6fd;
 }
 
 .telemetry-pct-readout {
   font-size: 0.96rem;
   font-weight: 800;
-  color: #38bdf8;
+  color: #0284c7;
 }
 
 .profile-shell-body .admin-live-gps-addr {
-  color: #e2e8f0;
+  color: #0f172a;
 }
 
 .admin-progress-form {
@@ -6973,7 +7015,7 @@ button.kpi-card:hover {
 
 .admin-pct-row input[type="range"] {
   width: 100%;
-  accent-color: #38bdf8;
+  accent-color: #0284c7;
   cursor: pointer;
 }
 
@@ -6996,7 +7038,7 @@ button.kpi-card:hover {
 .admin-pct-input-wrap span {
   font-size: 0.84rem;
   font-weight: 700;
-  color: #94a3b8;
+  color: #64748b;
 }
 
 .admin-pct-presets {
@@ -7008,9 +7050,9 @@ button.kpi-card:hover {
 .pct-preset-btn {
   padding: 5px 9px;
   border-radius: 9px;
-  border: 1px solid rgba(148, 163, 184, 0.25);
-  background: #141f38;
-  color: #cbd5e1;
+  border: 1px solid #cbd5e1;
+  background: #f1f5f9;
+  color: #334155;
   font-family: "JetBrains Mono", monospace;
   font-size: 0.74rem;
   font-weight: 700;
@@ -7018,9 +7060,9 @@ button.kpi-card:hover {
 }
 
 .pct-preset-btn:hover {
-  border-color: #38bdf8;
-  color: #ffffff;
-  background: rgba(56, 189, 248, 0.16);
+  border-color: #0284c7;
+  color: #0369a1;
+  background: #e0f2fe;
 }
 
 .admin-progress-form input[type="text"] {
@@ -7032,19 +7074,19 @@ button.kpi-card:hover {
 }
 
 .profile-shell-body .admin-action-btn {
-  background: #17243f;
-  border-color: rgba(148, 163, 184, 0.28);
+  background: #ffffff;
+  border-color: #cbd5e1;
   border-radius: 11px;
-  color: #f1f5f9;
+  color: #0f172a;
 }
 
 .profile-shell-body .admin-action-btn:hover {
-  background: #1f3154;
+  background: #f1f5f9;
 }
 
 .profile-shell-body .admin-action-btn.is-call {
   background: #0284c7;
-  border-color: #38bdf8;
+  border-color: #0284c7;
   color: #ffffff;
 }
 
@@ -7054,139 +7096,141 @@ button.kpi-card:hover {
 
 .profile-shell-body .admin-action-btn.is-wa,
 .profile-shell-body .admin-action-btn.is-book {
-  background: #15803d;
-  border-color: #22c55e;
+  background: #16a34a;
+  border-color: #16a34a;
   color: #ffffff;
 }
 
 .profile-shell-body .admin-action-btn.is-wa:hover,
 .profile-shell-body .admin-action-btn.is-book:hover {
-  background: #166534;
+  background: #15803d;
 }
 
 .profile-shell-body .admin-action-btn.is-followup {
-  background: rgba(245, 158, 11, 0.16);
-  border-color: rgba(251, 191, 36, 0.48);
-  color: #fde68a;
+  background: #fffbeb;
+  border-color: #fcd34d;
+  color: #92400e;
 }
 
 .profile-shell-body .admin-action-btn.is-lr {
-  background: #0f294a;
-  border-color: #38bdf8;
-  color: #e0f2fe;
+  background: #0b2748;
+  border-color: #0b2748;
+  color: #ffffff;
 }
 
 .profile-shell-body .admin-action-btn.is-delete {
-  color: #fca5a5;
-  border-color: rgba(248, 113, 113, 0.35);
+  background: #fff1f2;
+  color: #b91c1c;
+  border-color: #fecaca;
 }
 
 .profile-shell-body .admin-booked-tag {
-  color: #4ade80;
+  color: #15803d;
 }
 
 .profile-shell-body .admin-col-workflow .admin-lead-notes,
 .profile-shell-body .admin-lead-notes {
-  border-top-color: rgba(148, 163, 184, 0.16);
+  border-top-color: #e2e8f0;
 }
 
 .profile-shell-body .admin-notes-head,
 .profile-shell-body .admin-note-meta,
 .profile-shell-body .admin-note-empty,
 .profile-shell-body .lr-cell-sub {
-  color: #94a3b8;
+  color: #64748b;
 }
 
 .profile-shell-body .admin-note-list li {
-  background: #0b1324;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
   border-radius: 10px;
 }
 
 .profile-shell-body .admin-note-text {
-  color: #f1f5f9;
+  color: #0f172a;
 }
 
 .profile-shell-body .fleet-veh-tag {
-  background: rgba(56, 189, 248, 0.16);
-  border: 1px solid rgba(56, 189, 248, 0.38);
+  background: #e0f2fe;
+  border: 1px solid #7dd3fc;
   border-radius: 10px;
-  color: #e0f2fe;
+  color: #0369a1;
 }
 
 .profile-shell-body .leaderboard-wrap {
-  background: #0d1526;
-  border-color: rgba(148, 163, 184, 0.2);
+  background: #ffffff;
+  border-color: #dbe4f0;
   border-radius: 16px;
 }
 
 .profile-shell-body .lead-table th {
-  background: #091020;
-  color: #7dd3fc;
+  background: #f1f5f9;
+  color: #0f172a;
 }
 
 .profile-shell-body .lead-table td {
-  color: #e2e8f0;
-  border-top-color: rgba(148, 163, 184, 0.14);
+  color: #0f172a;
+  border-top-color: #e2e8f0;
 }
 
 .profile-shell-body .lead-table tbody tr:nth-child(even) {
-  background: #111b31;
+  background: #f8fafc;
 }
 
 .profile-shell-body .lead-table tbody tr:hover {
-  background: rgba(56, 189, 248, 0.1);
+  background: #f0f9ff;
 }
 
 .profile-shell-body .empty-note {
-  color: #94a3b8;
+  color: #64748b;
 }
 
-/* Dark Modals while preserving white official LR print sheet */
+/* Light Modals + White Official LR Print Sheet */
 .profile-shell-body .vt-modal-card {
-  background: #0d1526;
-  color: #f1f5f9;
-  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: #ffffff;
+  color: #0f172a;
+  border: 1px solid #dbe4f0;
   border-radius: 20px;
 }
 
 .profile-shell-body .vt-modal-head {
-  border-bottom-color: rgba(148, 163, 184, 0.18);
+  border-bottom-color: #e2e8f0;
 }
 
 .profile-shell-body .vt-modal-close {
-  background: #141f38;
-  border-color: rgba(148, 163, 184, 0.28);
+  background: #f8fafc;
+  border-color: #cbd5e1;
   border-radius: 12px;
-  color: #f8fafc;
+  color: #0f172a;
 }
 
 .profile-shell-body .lr-form-section {
-  background: #141f38;
-  border-color: rgba(148, 163, 184, 0.18);
+  background: #f8fafc;
+  border-color: #e2e8f0;
   border-radius: 14px;
 }
 
 .profile-shell-body .lr-form-section h3 {
-  color: #7dd3fc;
+  color: #0369a1;
 }
 
 .profile-shell-body .lr-form label span {
-  color: #94a3b8;
+  color: #475569;
 }
 
 .profile-shell-body .lr-form input,
 .profile-shell-body .lr-form select,
 .profile-shell-body .lr-form textarea {
-  background: #091020;
-  border-color: rgba(148, 163, 184, 0.25);
+  background: #ffffff;
+  border-color: #cbd5e1;
   border-radius: 10px;
-  color: #f8fafc;
+  color: #0f172a;
 }
 
 .profile-shell-body .lr-remove-row {
-  background: #1c1017;
-  border-color: rgba(248, 113, 113, 0.35);
-  color: #fca5a5;
+  background: #fff1f2;
+  border-color: #fecaca;
+  color: #b91c1c;
 }
 
 @media (max-width: 860px) {
