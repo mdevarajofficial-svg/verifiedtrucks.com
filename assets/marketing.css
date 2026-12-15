@@ -4419,6 +4419,14 @@ html:not([lang="en"]) .lm-help h2 {
   max-width: 22ch;
 }
 
+.booking-highlights {
+  margin-top: 32px;
+}
+
+.booking-highlights .hero-lead {
+  margin: 0 0 18px;
+}
+
 .lead-promises {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
