@@ -6,21 +6,34 @@ import {
   getDoc,
   onSnapshot,
   serverTimestamp,
+  setDoc,
 } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
-import { auth, db } from "/assets/firebase.js";
+import {
+  auth,
+  db,
+  signInGoogle,
+  completeGoogleRedirect,
+  explainAuthError,
+} from "/assets/firebase.js";
 import { showerConfetti, MARKET_MS, MEASURE_MAX_FT, vehiclesFor, vehicleSrc, vehicleCaption, sizeClass } from "/assets/booking-common.js";
 import { attachPlaceSearch, drivingRoute, formatTravelTime, searchPlaces } from "/assets/mappls.js";
 import { initRouteMap, paintRouteMap, revealRouteMap } from "/assets/route-map.js";
 import { t } from "/assets/i18n.js?v=home1";
 
+const PENDING_KEY = "vt_pending_lead_draft";
+
 let signedInUser = null;
-onAuthStateChanged(auth, (user) => {
-  signedInUser = user;
-});
+let autoSubmittingPending = false;
 
 const form = document.getElementById("lead-form");
+const formHeading = document.getElementById("form-heading");
 const submitBtn = document.getElementById("submit-btn");
 const formMessage = document.getElementById("form-message");
+const authGate = document.getElementById("booking-auth-gate");
+const authSummary = document.getElementById("booking-auth-summary");
+const authGoogleBtn = document.getElementById("booking-google-btn");
+const authEditBtn = document.getElementById("booking-edit-btn");
+const authError = document.getElementById("booking-auth-error");
 const statusCard = document.getElementById("status-card");
 const statusTitle = document.getElementById("status-title");
 const statusCopy = document.getElementById("status-copy");
@@ -31,7 +44,6 @@ const bodyInput = document.getElementById("body-type");
 const measureFill = document.getElementById("measure-fill");
 const measureValue = document.getElementById("measure-value");
 const measureSlider = document.getElementById("measure-slider");
-const modelSelect = document.getElementById("vehicle-model");
 const modelPicks = document.getElementById("model-picks");
 const truckPreview = document.getElementById("truck-preview");
 const routePreview = document.getElementById("route-preview");
@@ -58,7 +70,6 @@ const STEPS = [
     },
   },
   { id: "body-type", ready: (v) => v === "open" || v === "container" },
-  { id: "vehicle-model", ready: (v) => Boolean(v) },
   {
     id: "tonnage",
     ready: (v) => {
@@ -97,8 +108,15 @@ function showMessage(text, type) {
   formMessage.className = `form-message ${type}`;
 }
 
+function showAuthError(text) {
+  if (!authError) return;
+  authError.hidden = !text;
+  authError.className = text ? "form-message error" : "form-message";
+  authError.textContent = text || "";
+}
+
 function value(id) {
-  return document.getElementById(id).value.trim();
+  return document.getElementById(id)?.value.trim() || "";
 }
 
 let lastTruckSrc = truckImage?.getAttribute("src") || "";
@@ -126,8 +144,8 @@ function syncRightPane() {
   }
 }
 
-function selectedVehicle(list) {
-  return list.find((v) => v.id === modelSelect.value) || list[0];
+function selectedVehicle(feet, bodyType) {
+  return vehiclesFor(feet, bodyType)[0] || null;
 }
 
 function updateTruckPreview() {
@@ -137,14 +155,7 @@ function updateTruckPreview() {
   const feet = Math.max(7, Math.min(MEASURE_MAX_FT, hasSize ? typedSize : 10));
   if (hasSize && typedSize > MEASURE_MAX_FT) sizeInput.value = String(feet);
   if (measureSlider) measureSlider.value = String(feet);
-  const list = vehiclesFor(feet, bodyType);
-  const prev = modelSelect.value;
-  modelSelect.innerHTML = `<option value="" disabled>Select a vehicle</option>` +
-    list.map((v) => `<option value="${v.id}">${v.name}</option>`).join("");
-  if (list.some((v) => v.id === prev)) modelSelect.value = prev;
-  else if (list.length >= 1) modelSelect.value = list[0].id;
-  else modelSelect.value = "";
-  const vehicle = selectedVehicle(list);
+  const vehicle = selectedVehicle(feet, bodyType);
   if (!vehicle) {
     syncRightPane();
     return;
@@ -220,7 +231,6 @@ function watchLead(id) {
 
 sizeInput.addEventListener("input", updateTruckPreview);
 bodyInput.addEventListener("change", updateTruckPreview);
-modelSelect.addEventListener("change", updateTruckPreview);
 measureSlider?.addEventListener("input", () => {
   sizeInput.value = measureSlider.value;
   updateTruckPreview();
@@ -305,7 +315,8 @@ function fillPostedFacts(details = {}) {
 
 function showPosted(endsAt, leadId, details) {
   form.hidden = true;
-  document.getElementById("form-heading").hidden = true;
+  if (authGate) authGate.hidden = true;
+  if (formHeading) formHeading.hidden = true;
   if (routePreview) routePreview.hidden = true;
   if (truckPreview) truckPreview.hidden = true;
   if (bookingStage) bookingStage.hidden = true;
@@ -385,10 +396,10 @@ function loadAlertHtml(details) {
     ["Posted time", postedTime],
     ["Load ID", details.loadId],
   ];
-  const bodyRows = rows.map(([label, value]) => `
+  const bodyRows = rows.map(([label, val]) => `
     <tr>
       <td style="padding:10px 12px;border-bottom:1px solid #e7e7e7;color:#555;width:38%;font-size:14px;">${escapeMail(label)}</td>
-      <td style="padding:10px 12px;border-bottom:1px solid #e7e7e7;color:#111;font-weight:600;font-size:14px;">${escapeMail(value)}</td>
+      <td style="padding:10px 12px;border-bottom:1px solid #e7e7e7;color:#111;font-weight:600;font-size:14px;">${escapeMail(val)}</td>
     </tr>`).join("");
   return `<!DOCTYPE html>
 <html>
@@ -439,48 +450,104 @@ async function sendLoadAlert(details) {
   });
 }
 
-initRouteMap(document.getElementById("route-map"));
-revealAllSteps();
-updateTruckPreview();
-syncRightPane();
-
-const existing = postedParams();
-if (existing.leadId) {
-  getDoc(doc(db, "leads", existing.leadId)).then((snap) => {
-    if (!snap.exists()) return;
-    const data = snap.data();
-    showPosted(Number(data.timerEndsAt) || Date.now() + MARKET_MS, snap.id, {
-      from: data.loadingLocation,
-      to: data.unloadingLocation,
-      km: data.distanceKm ?? null,
-      durationSec: data.durationSec ?? null,
-      travelTime: data.travelTime,
-      sizeFeet: data.sizeFeet ?? data.sizeFt,
-      tonnage: data.tonnage,
-    });
-    if (data.booked) celebrateBooked();
-  }).catch((err) => console.error(err));
+function getFormDraft() {
+  return {
+    loadingLocation: value("loading-location"),
+    unloadingLocation: value("unloading-location"),
+    sizeFeet: value("size-feet"),
+    bodyType: value("body-type"),
+    tonnage: value("tonnage"),
+    contactPhone: value("contact-phone"),
+    pickupPlace,
+    dropPlace,
+    routeKm,
+  };
 }
 
-form.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  formMessage.className = "form-message";
+function restoreFormDraft(draft) {
+  if (!draft) return;
+  if (draft.loadingLocation) document.getElementById("loading-location").value = draft.loadingLocation;
+  if (draft.unloadingLocation) document.getElementById("unloading-location").value = draft.unloadingLocation;
+  if (draft.sizeFeet) document.getElementById("size-feet").value = draft.sizeFeet;
+  if (draft.bodyType) document.getElementById("body-type").value = draft.bodyType;
+  if (draft.tonnage) document.getElementById("tonnage").value = draft.tonnage;
+  if (draft.contactPhone) document.getElementById("contact-phone").value = draft.contactPhone;
+  if (draft.pickupPlace) pickupPlace = draft.pickupPlace;
+  if (draft.dropPlace) dropPlace = draft.dropPlace;
+  if (draft.routeKm) routeKm = draft.routeKm;
+  updateTruckPreview();
+  paintRouteFacts();
+}
 
-  const loadingLocation = value("loading-location");
-  const unloadingLocation = value("unloading-location");
-  const sizeFeet = value("size-feet");
-  const bodyType = value("body-type");
-  const tonnage = value("tonnage");
-  const contactPhone = value("contact-phone");
-  const vehicle = selectedVehicle(vehiclesFor(sizeFeet, bodyType));
-
-  const firstInvalid = STEPS.find((step) => !fieldReady(step));
-  if (firstInvalid) {
-    showMessage(firstInvalid.id === "contact-phone" && contactPhone ? t("badPhone") : t("fillAll"), "error");
-    document.getElementById(firstInvalid.id)?.focus();
-    return;
+function savePendingDraft(draft) {
+  try {
+    sessionStorage.setItem(PENDING_KEY, JSON.stringify(draft));
+  } catch {
+    /* ignore */
   }
+}
 
+function readPendingDraft() {
+  try {
+    const raw = sessionStorage.getItem(PENDING_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function clearPendingDraft() {
+  try {
+    sessionStorage.removeItem(PENDING_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
+function showAuthGate(draft) {
+  if (!authGate) return;
+  form.hidden = true;
+  authGate.hidden = false;
+  showAuthError("");
+  if (authSummary) {
+    authSummary.textContent = `${draft.loadingLocation} → ${draft.unloadingLocation} · ${draft.sizeFeet} ft ${draft.bodyType} · ${draft.tonnage} T · ${draft.contactPhone}`;
+  }
+  authGate.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+
+function hideAuthGate() {
+  if (authGate) authGate.hidden = true;
+  form.hidden = false;
+  showAuthError("");
+}
+
+async function ensureCustomerProfile(user, phone) {
+  if (!user) return;
+  const userRef = doc(db, "users", user.uid);
+  const snap = await getDoc(userRef);
+  const prev = snap.exists() ? snap.data() : {};
+  const locked = prev.detailsLocked === true;
+  const next = {
+    email: user.email || prev.email || "",
+    displayName: user.displayName || prev.displayName || "",
+    photoURL: user.photoURL || prev.photoURL || "",
+    updatedAt: serverTimestamp(),
+  };
+  if (!prev.createdAt) next.createdAt = serverTimestamp();
+  if (!locked) {
+    if (!prev.name && user.displayName) next.name = user.displayName;
+    if (!prev.phone && phone) next.phone = phone;
+  } else {
+    next.name = prev.name || "";
+    next.phone = prev.phone || "";
+    next.detailsLocked = true;
+  }
+  await setDoc(userRef, next, { merge: true });
+}
+
+async function submitLeadBooking(draft, user) {
+  const { loadingLocation, unloadingLocation, sizeFeet, bodyType, tonnage, contactPhone } = draft;
+  const vehicle = selectedVehicle(sizeFeet, bodyType);
   if (!loadingLocation || !unloadingLocation || !sizeFeet || !bodyType || !tonnage || !contactPhone || !vehicle) {
     showMessage(t("fillAll"), "error");
     return;
@@ -491,30 +558,38 @@ form.addEventListener("submit", async (e) => {
   submitBtn.textContent = t("posting");
   const endsAt = Date.now() + MARKET_MS;
 
-  const [resolvedPickup, resolvedDrop] = await Promise.all([
-    pickupPlace
-      ? Promise.resolve(pickupPlace)
+  let resolvedPickup = draft.pickupPlace || pickupPlace;
+  let resolvedDrop = draft.dropPlace || dropPlace;
+  let resolvedRoute = draft.routeKm || routeKm;
+
+  const [p, d] = await Promise.all([
+    resolvedPickup
+      ? Promise.resolve(resolvedPickup)
       : searchPlaces(loadingLocation).then((hits) => hits[0] || { name: loadingLocation, address: loadingLocation }),
-    dropPlace
-      ? Promise.resolve(dropPlace)
+    resolvedDrop
+      ? Promise.resolve(resolvedDrop)
       : searchPlaces(unloadingLocation).then((hits) => hits[0] || { name: unloadingLocation, address: unloadingLocation }),
   ]);
-  pickupPlace = resolvedPickup;
-  dropPlace = resolvedDrop;
+  pickupPlace = p;
+  dropPlace = d;
 
-  if (!routeKm) {
-    routeKm = await drivingRoute(pickupPlace, dropPlace);
+  if (!resolvedRoute) {
+    resolvedRoute = await drivingRoute(pickupPlace, dropPlace);
+    routeKm = resolvedRoute;
     paintRouteFacts();
   }
 
   try {
+    await ensureCustomerProfile(user, contactPhone).catch((err) => console.error(err));
+
     const createdAtMs = Date.now();
-    const distanceKm = routeKm?.km ?? null;
-    const distanceMeters = routeKm?.meters ?? null;
-    const durationSec = Number.isFinite(routeKm?.durationSec) ? routeKm.durationSec : null;
+    const distanceKm = resolvedRoute?.km ?? null;
+    const distanceMeters = resolvedRoute?.meters ?? null;
+    const durationSec = Number.isFinite(resolvedRoute?.durationSec) ? resolvedRoute.durationSec : null;
     const travelTime = formatTravelTime(durationSec);
     const pickupAddress = pickupPlace?.address || loadingLocation;
     const dropAddress = dropPlace?.address || unloadingLocation;
+
     const loadRef = await addDoc(collection(db, "loads"), {
       loadingLocation,
       unloadingLocation,
@@ -544,14 +619,20 @@ form.addEventListener("submit", async (e) => {
       lowestBidAmount: null,
       lowestBidderUid: null,
       lowestBidId: null,
-      posterUid: signedInUser?.uid || null,
-      customerUid: signedInUser?.uid || null,
+      posterUid: user?.uid || null,
+      customerUid: user?.uid || null,
+      customerEmail: user?.email || null,
+      customerName: user?.displayName || null,
       createdAt: serverTimestamp(),
       createdAtMs,
     });
+
     const leadRef = await addDoc(collection(db, "leads"), {
       loadId: loadRef.id,
-      posterUid: signedInUser?.uid || null,
+      posterUid: user?.uid || null,
+      customerUid: user?.uid || null,
+      customerEmail: user?.email || null,
+      customerName: user?.displayName || null,
       loadingLocation,
       unloadingLocation,
       pickupAddress,
@@ -580,6 +661,9 @@ form.addEventListener("submit", async (e) => {
       createdAt: serverTimestamp(),
       createdAtMs,
     });
+
+    clearPendingDraft();
+
     try {
       await sendLoadAlert({
         loadingLocation,
@@ -600,6 +684,7 @@ form.addEventListener("submit", async (e) => {
     } catch (mailErr) {
       console.error(mailErr);
     }
+
     const url = new URL(location.href);
     url.searchParams.set("posted", leadRef.id);
     url.searchParams.set("load", loadRef.id);
@@ -616,11 +701,112 @@ form.addEventListener("submit", async (e) => {
     });
   } catch (err) {
     console.error(err);
+    hideAuthGate();
     showMessage(err.message || t("postFail"), "error");
     submitBtn.disabled = false;
     submitBtn.dataset.busy = "";
     submitBtn.textContent = t("bookNow");
   }
+}
+
+initRouteMap(document.getElementById("route-map"));
+revealAllSteps();
+updateTruckPreview();
+syncRightPane();
+
+const existing = postedParams();
+if (existing.leadId) {
+  clearPendingDraft();
+  getDoc(doc(db, "leads", existing.leadId)).then((snap) => {
+    if (!snap.exists()) return;
+    const data = snap.data();
+    showPosted(Number(data.timerEndsAt) || Date.now() + MARKET_MS, snap.id, {
+      from: data.loadingLocation,
+      to: data.unloadingLocation,
+      km: data.distanceKm ?? null,
+      durationSec: data.durationSec ?? null,
+      travelTime: data.travelTime,
+      sizeFeet: data.sizeFeet ?? data.sizeFt,
+      tonnage: data.tonnage,
+    });
+    if (data.booked) celebrateBooked();
+  }).catch((err) => console.error(err));
+}
+
+onAuthStateChanged(auth, async (user) => {
+  signedInUser = user;
+  if (user && !existing.leadId && !autoSubmittingPending) {
+    const pending = readPendingDraft();
+    if (pending) {
+      autoSubmittingPending = true;
+      restoreFormDraft(pending);
+      if (authGate && !authGate.hidden) {
+        const label = authGoogleBtn?.querySelector(".google-btn-label");
+        if (label) label.textContent = t("posting");
+        if (authGoogleBtn) authGoogleBtn.disabled = true;
+      }
+      await submitLeadBooking(pending, user);
+      autoSubmittingPending = false;
+    }
+  }
+});
+
+completeGoogleRedirect().catch((err) => {
+  const pending = readPendingDraft();
+  if (pending && !existing.leadId) {
+    restoreFormDraft(pending);
+    showAuthGate(pending);
+    showAuthError(err?.friendlyMessage || explainAuthError(err));
+  }
+});
+
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  formMessage.className = "form-message";
+
+  const contactPhone = value("contact-phone");
+  const firstInvalid = STEPS.find((step) => !fieldReady(step));
+  if (firstInvalid) {
+    showMessage(firstInvalid.id === "contact-phone" && contactPhone ? t("badPhone") : t("fillAll"), "error");
+    document.getElementById(firstInvalid.id)?.focus();
+    return;
+  }
+
+  const draft = getFormDraft();
+  if (!signedInUser) {
+    savePendingDraft(draft);
+    showAuthGate(draft);
+    return;
+  }
+
+  await submitLeadBooking(draft, signedInUser);
+});
+
+authGoogleBtn?.addEventListener("click", async () => {
+  const pending = readPendingDraft() || getFormDraft();
+  savePendingDraft(pending);
+  showAuthError("");
+  authGoogleBtn.disabled = true;
+  const label = authGoogleBtn.querySelector(".google-btn-label");
+  if (label) label.textContent = "Opening Google…";
+  try {
+    const user = await signInGoogle();
+    if (user && !autoSubmittingPending) {
+      autoSubmittingPending = true;
+      if (label) label.textContent = t("posting");
+      await submitLeadBooking(pending, user);
+      autoSubmittingPending = false;
+    }
+  } catch (err) {
+    showAuthError(err?.friendlyMessage || explainAuthError(err));
+    authGoogleBtn.disabled = false;
+    if (label) label.textContent = "Continue with Google";
+  }
+});
+
+authEditBtn?.addEventListener("click", () => {
+  clearPendingDraft();
+  hideAuthGate();
 });
 
 document.addEventListener("vt-lang", () => {

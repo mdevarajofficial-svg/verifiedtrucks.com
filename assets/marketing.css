@@ -480,6 +480,70 @@ html:not([lang="en"]) .play-head-copy h1 {
   cursor: not-allowed;
 }
 
+.booking-auth-gate {
+  display: grid;
+  gap: 12px;
+}
+
+.booking-auth-gate[hidden] {
+  display: none !important;
+}
+
+.booking-auth-gate h3 {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #0b1220;
+}
+
+.booking-auth-copy {
+  margin: 0;
+  color: #475569;
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
+.booking-auth-summary {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #f0f9ff;
+  border: 1px solid #bae6fd;
+  color: #0369a1;
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.booking-edit-btn {
+  border: 0;
+  background: none;
+  color: #475569;
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+  justify-self: center;
+  padding: 6px 10px;
+}
+
+.posted-profile-link {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 10px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: #0284c7;
+  color: #fff;
+  font-size: 0.88rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.posted-profile-link:hover {
+  background: #0369a1;
+}
+
 .form-message {
   margin-top: 16px;
   padding: 12px;
