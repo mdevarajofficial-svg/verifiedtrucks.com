@@ -15,10 +15,9 @@ import {
   completeGoogleRedirect,
   explainAuthError,
 } from "/assets/firebase.js";
-import { showerConfetti, MARKET_MS, MEASURE_MAX_FT, vehiclesFor, vehicleSrc, vehicleCaption, sizeClass } from "/assets/booking-common.js";
+import { showerConfetti, MARKET_MS, MEASURE_MAX_FT, vehiclesFor, sizeClass } from "/assets/booking-common.js";
 import { attachPlaceSearch, drivingRoute, formatTravelTime, searchPlaces } from "/assets/mappls.js";
-import { initRouteMap, paintRouteMap, revealRouteMap } from "/assets/route-map.js";
-import { t } from "/assets/i18n.js?v=home1";
+import { t } from "/assets/i18n.js?v=home3";
 
 const PENDING_KEY = "vt_pending_lead_draft";
 
@@ -37,22 +36,11 @@ const authError = document.getElementById("booking-auth-error");
 const statusCard = document.getElementById("status-card");
 const statusTitle = document.getElementById("status-title");
 const statusCopy = document.getElementById("status-copy");
-const truckImage = document.getElementById("truck-image");
-const truckCaption = document.getElementById("truck-caption");
 const sizeInput = document.getElementById("size-feet");
 const bodyInput = document.getElementById("body-type");
-const measureFill = document.getElementById("measure-fill");
-const measureValue = document.getElementById("measure-value");
-const measureSlider = document.getElementById("measure-slider");
-const modelPicks = document.getElementById("model-picks");
 const truckPreview = document.getElementById("truck-preview");
-const routePreview = document.getElementById("route-preview");
 const bookingStage = document.getElementById("booking-stage");
 const tonnageInput = document.getElementById("tonnage");
-const routeStats = document.getElementById("route-stats");
-const routeKmEl = document.getElementById("route-km");
-const routeTimeEl = document.getElementById("route-time");
-const routeBufferNote = document.getElementById("route-buffer-note");
 
 let lastAutoTonnage = null;
 let pickupPlace = null;
@@ -119,29 +107,10 @@ function value(id) {
   return document.getElementById(id)?.value.trim() || "";
 }
 
-const DEFAULT_ROUTE_ART = "/src/assets/images/bangalore_hyderabad_route_1797308434377.jpg";
-let lastTruckSrc = truckImage?.getAttribute("src") || DEFAULT_ROUTE_ART;
-
-function hasTypedSize() {
-  const n = Number(sizeInput?.value);
-  return Number.isFinite(n) && n >= 7 && n <= MEASURE_MAX_FT;
-}
-
 function syncRightPane() {
-  const showVehicle = hasTypedSize();
-  const showMap = !showVehicle && routeKm?.km != null;
   if (truckPreview) {
-    truckPreview.hidden = showMap;
-    truckPreview.classList.toggle("is-waiting", !showVehicle);
-    truckPreview.classList.toggle("has-pick", showVehicle);
-  }
-  if (routePreview) {
-    const wasHidden = routePreview.hidden;
-    routePreview.hidden = !showMap;
-    if (showMap) {
-      paintRouteMap(pickupPlace, dropPlace, routeKm?.coordinates || []);
-      if (wasHidden) revealRouteMap();
-    }
+    truckPreview.hidden = false;
+    truckPreview.classList.remove("is-waiting");
   }
 }
 
@@ -155,32 +124,8 @@ function updateTruckPreview() {
   const hasSize = Number.isFinite(typedSize) && typedSize >= 7;
   const feet = Math.max(7, Math.min(MEASURE_MAX_FT, hasSize ? typedSize : 10));
   if (hasSize && typedSize > MEASURE_MAX_FT) sizeInput.value = String(feet);
-  if (measureSlider) measureSlider.value = String(feet);
   const vehicle = selectedVehicle(feet, bodyType);
-  if (!vehicle) {
-    syncRightPane();
-    return;
-  }
-  const hasBody = bodyInput.value === "open" || bodyInput.value === "container";
-  if (truckImage) {
-    truckImage.hidden = false;
-    truckImage.classList.toggle("is-route-art", !hasSize);
-    const nextSrc = hasSize ? vehicleSrc(vehicle, bodyType) : DEFAULT_ROUTE_ART;
-    if (lastTruckSrc !== nextSrc) {
-      lastTruckSrc = nextSrc;
-      truckImage.src = nextSrc;
-    }
-  }
-  if (truckCaption) {
-    if (hasSize) {
-      truckCaption.hidden = false;
-      truckCaption.textContent = vehicleCaption(vehicle, feet, hasBody ? bodyType : vehicle.bodies[0]);
-    } else {
-      truckCaption.hidden = true;
-      truckCaption.textContent = "";
-    }
-  }
-  if (vehicle.defaultTonnage != null) {
+  if (vehicle?.defaultTonnage != null) {
     const cur = tonnageInput.value.trim();
     if (!cur || cur === String(lastAutoTonnage)) {
       tonnageInput.value = String(vehicle.defaultTonnage);
@@ -189,13 +134,6 @@ function updateTruckPreview() {
   } else if (tonnageInput.value.trim() === String(lastAutoTonnage)) {
     tonnageInput.value = "";
     lastAutoTonnage = null;
-  }
-  if (modelPicks) modelPicks.innerHTML = "";
-  if (measureFill) {
-    measureFill.style.width = `${(feet / MEASURE_MAX_FT) * 100}%`;
-  }
-  if (measureValue) {
-    measureValue.textContent = `${feet} ft`;
   }
   syncRightPane();
 }
@@ -233,10 +171,6 @@ function watchLead(id) {
 
 sizeInput.addEventListener("input", updateTruckPreview);
 bodyInput.addEventListener("change", updateTruckPreview);
-measureSlider?.addEventListener("input", () => {
-  sizeInput.value = measureSlider.value;
-  updateTruckPreview();
-});
 
 attachPlaceSearch(document.getElementById("loading-location"), (place) => {
   pickupPlace = place;
@@ -274,27 +208,12 @@ form.addEventListener("keydown", (e) => {
   }
 });
 
-function paintRouteFacts() {
-  const hasTrip = routeKm?.km != null;
-  if (routeStats) routeStats.hidden = !hasTrip;
-  if (routeBufferNote) routeBufferNote.hidden = !hasTrip;
-  if (routeKmEl) routeKmEl.textContent = hasTrip ? `${routeKm.km} km` : "—";
-  if (routeTimeEl) {
-    const time = formatTravelTime(routeKm?.durationSec);
-    routeTimeEl.textContent = time || "—";
-  }
-  if (hasTrip) paintRouteMap(pickupPlace, dropPlace, routeKm?.coordinates || []);
-  syncRightPane();
-}
-
 async function refreshRoute() {
   if (!pickupPlace || !dropPlace) {
     routeKm = null;
-    paintRouteFacts();
     return;
   }
   routeKm = await drivingRoute(pickupPlace, dropPlace);
-  paintRouteFacts();
 }
 
 function setPostedFact(id, text) {
@@ -319,7 +238,6 @@ function showPosted(endsAt, leadId, details) {
   form.hidden = true;
   if (authGate) authGate.hidden = true;
   if (formHeading) formHeading.hidden = true;
-  if (routePreview) routePreview.hidden = true;
   if (truckPreview) truckPreview.hidden = true;
   if (bookingStage) bookingStage.hidden = true;
   document.querySelector(".booking")?.classList.add("is-posted");
@@ -478,7 +396,6 @@ function restoreFormDraft(draft) {
   if (draft.dropPlace) dropPlace = draft.dropPlace;
   if (draft.routeKm) routeKm = draft.routeKm;
   updateTruckPreview();
-  paintRouteFacts();
 }
 
 function savePendingDraft(draft) {
@@ -578,7 +495,6 @@ async function submitLeadBooking(draft, user) {
   if (!resolvedRoute) {
     resolvedRoute = await drivingRoute(pickupPlace, dropPlace);
     routeKm = resolvedRoute;
-    paintRouteFacts();
   }
 
   try {
@@ -711,7 +627,6 @@ async function submitLeadBooking(draft, user) {
   }
 }
 
-initRouteMap(document.getElementById("route-map"));
 revealAllSteps();
 updateTruckPreview();
 syncRightPane();

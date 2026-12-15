@@ -33,7 +33,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/assets/marketing.css?v=home1" />
+  <link rel="stylesheet" href="/assets/marketing.css?v=home6" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
 </head>
 <body class="home">
@@ -220,44 +220,11 @@
       </div>
 
       <div class="booking-stage" id="booking-stage">
-        <div class="preview is-waiting" id="truck-preview">
+        <div class="preview" id="truck-preview">
           <div class="truck-stage">
-            <img id="truck-image" class="truck-image is-route-art" src="/src/assets/images/bangalore_hyderabad_route_1797308434377.jpg" alt="Bangalore to Hyderabad route map with truck approaching unloading point" width="840" height="472" decoding="async" referrerpolicy="no-referrer" />
-            <p id="truck-caption" class="truck-caption" hidden></p>
-            <div id="model-picks" class="model-picks" aria-label="Matching vehicles"></div>
-            <div class="measure" id="measure" aria-label="Trailer length">
-              <div class="measure-scale">
-                <div class="measure-fill" id="measure-fill">
-                  <span class="measure-value" id="measure-value">20 ft</span>
-                </div>
-              </div>
-              <div class="measure-ticks">
-                <span>0 ft</span>
-                <span>10</span>
-                <span>20</span>
-                <span>30</span>
-                <span>40 ft</span>
-              </div>
-              <input class="measure-slider" id="measure-slider" type="range" min="7" max="40" value="10" aria-label="Measure trailer length in feet" />
-            </div>
+            <img id="truck-image" class="truck-image is-route-art" src="/src/assets/images/bangalore_hyderabad_route_map.jpg" alt="Route map illustration showing truck headed from Bangalore green pin toward Hyderabad red X destination" width="1376" height="768" fetchpriority="high" referrerpolicy="no-referrer" />
           </div>
         </div>
-        <aside class="route-preview" id="route-preview" hidden aria-label="Route map">
-          <div id="route-map" class="route-map" role="img" aria-label="Map of loading and unloading route"></div>
-          <div class="route-facts">
-            <dl id="route-stats" class="route-stats">
-              <div>
-                <dt>Distance</dt>
-                <dd id="route-km">—</dd>
-              </div>
-              <div>
-                <dt>Travel time</dt>
-                <dd id="route-time">—</dd>
-              </div>
-            </dl>
-            <p id="route-buffer-note" class="route-buffer-note">Includes 2 hr buffer at loading and at unloading.</p>
-          </div>
-        </aside>
       </div>
     </div>
 
@@ -402,8 +369,8 @@
   }
   </script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-  <script type="module" src="/assets/i18n.js?v=home1"></script>
-  <script type="module" src="/assets/lead-form.js?v=home1"></script>
-  <script type="module" src="/assets/nav-auth.js?v=home1"></script>
+  <script type="module" src="/assets/i18n.js?v=home3"></script>
+  <script type="module" src="/assets/lead-form.js?v=home3"></script>
+  <script type="module" src="/assets/nav-auth.js?v=home3"></script>
 </body>
 </html>

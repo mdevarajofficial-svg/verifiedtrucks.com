@@ -227,3 +227,90 @@ function escapeHtml(s) {
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
 }
+
+function parseMapplsRev(data) {
+  const r = data?.results?.[0] || data?.result || data;
+  if (!r || typeof r !== "object") return null;
+  const formatted = String(
+    r.formatted_address
+    || r.formattedAddress
+    || [r.houseNumber, r.street, r.subLocality, r.locality, r.city || r.district, r.state, r.pincode]
+      .filter(Boolean)
+      .join(", ")
+  ).trim();
+  if (!formatted) return null;
+  const shortParts = [r.subLocality || r.locality || r.street, r.city || r.district].filter(Boolean);
+  return {
+    address: formatted,
+    shortPlace: shortParts.join(", ") || formatted,
+    locality: r.subLocality || r.locality || "",
+    city: r.city || r.district || "",
+    state: r.state || "",
+    source: "mappls",
+  };
+}
+
+export async function reverseGeocode(lat, lng) {
+  const nLat = Number(lat);
+  const nLng = Number(lng);
+  if (!Number.isFinite(nLat) || !Number.isFinite(nLng) || nLat < -90 || nLat > 90 || nLng < -180 || nLng > 180) {
+    return null;
+  }
+  try {
+    const url = `https://apis.mappls.com/advancedmaps/v1/${MAPPLS_ACCESS_TOKEN}/rev_geocode?lat=${encodeURIComponent(nLat)}&lng=${encodeURIComponent(nLng)}`;
+    const data = await fetchJson(url);
+    const parsed = parseMapplsRev(data);
+    if (parsed) return parsed;
+  } catch {
+    /* Try server proxy if direct CORS fails. */
+  }
+  try {
+    const data = await fetchJson(`/api/reverse-geocode?lat=${encodeURIComponent(nLat)}&lng=${encodeURIComponent(nLng)}`);
+    if (data?.address) return data;
+  } catch {
+    /* Fall back to Photon reverse geocoding if Mappls is unreachable. */
+  }
+  try {
+    const data = await fetchJson(`https://photon.komoot.io/reverse?lat=${encodeURIComponent(nLat)}&lon=${encodeURIComponent(nLng)}`);
+    const p = data?.features?.[0]?.properties;
+    if (p) {
+      const address = [p.name, p.street, p.district || p.suburb, p.city || p.town || p.village, p.state, p.postcode].filter(Boolean).join(", ");
+      const shortPlace = [p.name || p.district || p.suburb, p.city || p.town || p.village || p.state].filter(Boolean).join(", ");
+      if (address) {
+        return {
+          address,
+          shortPlace: shortPlace || address,
+          locality: p.district || p.suburb || p.name || "",
+          city: p.city || p.town || p.village || "",
+          state: p.state || "",
+          source: "fallback",
+        };
+      }
+    }
+  } catch {
+    /* ignore */
+  }
+  return {
+    address: `${nLat.toFixed(5)}, ${nLng.toFixed(5)}`,
+    shortPlace: `${nLat.toFixed(4)}, ${nLng.toFixed(4)}`,
+    locality: "",
+    city: "",
+    state: "",
+    source: "gps",
+  };
+}
+
+export function haversineKm(lat1, lng1, lat2, lng2) {
+  const aLat = Number(lat1);
+  const aLng = Number(lng1);
+  const bLat = Number(lat2);
+  const bLng = Number(lng2);
+  if (![aLat, aLng, bLat, bLng].every(Number.isFinite)) return null;
+  const toRad = (deg) => (deg * Math.PI) / 180;
+  const R = 6371;
+  const dLat = toRad(bLat - aLat);
+  const dLng = toRad(bLng - aLng);
+  const x = Math.sin(dLat / 2) ** 2
+    + Math.cos(toRad(aLat)) * Math.cos(toRad(bLat)) * Math.sin(dLng / 2) ** 2;
+  return Math.round(R * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x)) * 10) / 10;
+}

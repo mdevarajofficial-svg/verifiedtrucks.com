@@ -42,6 +42,31 @@ service cloud.firestore {
       return isPoster() && request.resource.data.diff(resource.data).affectedKeys()
         .hasOnly(['status', 'acceptedBidId', 'acceptedBidderUid', 'booked', 'contactReleased', 'bookedAt', 'lowestBidAmount', 'lowestBidderUid', 'lowestBidId', 'bidCount']);
     }
+    function isAssignedDriver() {
+      return signedIn() && (
+        resource.data.assignedDriverUid == request.auth.uid
+        || (
+          request.auth.token.email != null
+          && resource.data.assignedDriverEmail == request.auth.token.email
+        )
+      );
+    }
+    function driverTrackingKeys() {
+      return isAssignedDriver() && request.resource.data.diff(resource.data).affectedKeys()
+        .hasOnly([
+          'driverLat',
+          'driverLng',
+          'driverAddress',
+          'driverShortPlace',
+          'driverTrackingEnabled',
+          'driverLocationUpdatedAtMs',
+          'tripProgressPct',
+          'tripStatusLabel',
+          'tripPhase',
+          'remainingKm',
+          'updatedAt'
+        ]);
+    }
     function validBidPhone(data) {
       return (data.keys().hasAny(['phone']) && data.phone is string && data.phone.matches('^[0-9]{10}$'))
         || (data.keys().hasAny(['bidderPhone']) && data.bidderPhone is string && data.bidderPhone.matches('^[0-9]{10}$'));
@@ -115,8 +140,18 @@ service cloud.firestore {
     match /leads/{leadId} {
       allow create: if true;
       allow read: if true;
-      allow update: if isAdmin() || bookedKeys();
+      allow update: if isAdmin() || bookedKeys() || driverTrackingKeys();
       allow delete: if isAdmin();
+    }
+
+    match /lrs/{lrId} {
+      allow read: if signedIn() && (
+        isAdmin()
+        || resource.data.customerUid == request.auth.uid
+        || resource.data.posterUid == request.auth.uid
+        || resource.data.assignedDriverUid == request.auth.uid
+      );
+      allow create, update, delete: if isAdmin();
     }
 
     match /mail/{mailId} {

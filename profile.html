@@ -17,7 +17,7 @@
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
   </script>
-  <title>Profile — Verified Trucks</title>
+  <title>Profile &amp; Live Tracking — Verified Trucks</title>
   <link rel="icon" href="/favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32x32.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png" />
@@ -25,7 +25,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/assets/marketing.css?v=home1" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="/assets/marketing.css?v=home5" />
 </head>
 <body>
   <header>
@@ -33,19 +34,31 @@
       <img src="/assets/logo-128.png" alt="" width="36" height="36" decoding="async" />
       Verified Trucks
     </a>
-            <nav class="site-nav" aria-label="Page">
+    <nav class="site-nav" aria-label="Page">
       <a href="/">Home</a>
       <a href="/#book">Book truck</a>
       <a href="/routes.html">Routes</a>
-      <a href="/profile.html">Login</a>
+      <a href="/profile.html" aria-current="page">Login</a>
     </nav>
   </header>
 
   <main class="page profile-page">
-    <div id="profile-gate" class="profile-card">
-      <p class="profile-kicker">Account</p>
+    <div id="profile-gate" class="profile-card profile-card-auth">
+      <p class="profile-kicker">Account Login</p>
       <h1 id="gate-title">Sign in</h1>
-      <p id="gate-copy">Continue with Google to save your number and photo on this device.</p>
+      <p id="gate-copy">Choose your account type and sign in with Google or create your locked profile below.</p>
+
+      <div class="login-role-switch" role="tablist" aria-label="Choose account type">
+        <button type="button" class="login-role-btn is-active" data-login-role="customer" role="tab" aria-selected="true">
+          <strong>Customer</strong>
+          <span>Track booked trucks &amp; LR</span>
+        </button>
+        <button type="button" class="login-role-btn" data-login-role="driver" role="tab" aria-selected="false">
+          <strong>Verified Truck Partner</strong>
+          <span>Driver trips &amp; live GPS</span>
+        </button>
+      </div>
+
       <button type="button" class="google-btn" id="profile-google">
         <span class="google-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="18" height="18">
@@ -57,6 +70,31 @@
         </span>
         <span class="google-btn-label">Continue with Google</span>
       </button>
+
+      <div class="auth-divider"><span>or manual profile</span></div>
+
+      <form id="manual-profile-form" class="manual-profile-form" novalidate>
+        <p class="manual-form-hint">Enter your details once to create or reopen your locked profile.</p>
+        <label>
+          <span class="field-label">Full name</span>
+          <input id="manual-name" type="text" required maxlength="80" autocomplete="name" placeholder="Enter your full name" />
+        </label>
+        <label>
+          <span class="field-label">Mobile number</span>
+          <input id="manual-phone" type="tel" required maxlength="10" inputmode="numeric" pattern="[0-9]{10}" autocomplete="tel" placeholder="10-digit mobile number" />
+        </label>
+        <label>
+          <span class="field-label">Email ID</span>
+          <input id="manual-email" type="email" required maxlength="160" autocomplete="email" placeholder="name@example.com" />
+        </label>
+        <label id="manual-vehicle-wrap" hidden>
+          <span class="field-label">Vehicle number (optional)</span>
+          <input id="manual-vehicle" type="text" maxlength="24" placeholder="e.g. KA01AB1234" />
+        </label>
+        <button type="submit" class="submit-btn" id="manual-save-btn">Save &amp; lock profile</button>
+        <p id="manual-error" class="form-message" hidden></p>
+      </form>
+
       <p id="gate-error" class="form-message" hidden></p>
     </div>
 
@@ -78,10 +116,10 @@
         <p id="profile-photo-error" class="form-message error" hidden></p>
       </section>
 
-      <section id="user-dashboard" class="user-dashboard">
+      <section id="user-dashboard" class="user-dashboard" hidden>
         <section class="dash-panel" aria-labelledby="saved-heading">
-          <h2 id="saved-heading">Your details</h2>
-          <p class="dash-hint" id="details-hint">Fill your name and 10-digit mobile once. After you save, these cannot be changed.</p>
+          <h2 id="saved-heading">Your profile</h2>
+          <p class="dash-hint" id="details-hint">Save your name, 10-digit mobile, and email ID once. After saving, these details are locked to your profile.</p>
           <div id="profile-details" class="locked-details" hidden></div>
           <form id="details-form" class="details-form">
             <label>
@@ -92,28 +130,76 @@
               <span class="field-label">Mobile number</span>
               <input id="profile-phone" type="tel" maxlength="10" inputmode="numeric" pattern="[0-9]{10}" autocomplete="tel" placeholder="10-digit mobile" />
             </label>
-            <button type="submit" class="submit-btn" id="details-save">Save details</button>
+            <label>
+              <span class="field-label">Email ID</span>
+              <input id="profile-email-input" type="email" maxlength="160" autocomplete="email" placeholder="name@example.com" />
+            </label>
+            <button type="submit" class="submit-btn" id="details-save">Save &amp; lock</button>
             <p id="details-message" class="form-message" hidden></p>
           </form>
         </section>
 
         <section class="dash-panel" aria-labelledby="my-leads-heading">
-          <h2 id="my-leads-heading">Loads you posted</h2>
-          <div id="my-leads" class="my-lead-list"></div>
+          <div class="customer-panel-head">
+            <div>
+              <h2 id="my-leads-heading">Your trips &amp; live tracking</h2>
+              <p class="dash-hint">View accepted trips, assigned vehicle &amp; driver details, live Mappls GPS location, journey progress, and Lorry Receipts.</p>
+            </div>
+            <a class="admin-action-btn is-book" href="/#book">+ Book another truck</a>
+          </div>
+          <div id="customer-stats" class="customer-stats"></div>
+          <div id="customer-trip-tabs" class="admin-filters" role="tablist" aria-label="Filter customer trips"></div>
+          <div id="my-leads" class="customer-trip-list"></div>
+        </section>
+      </section>
+
+      <section id="driver-dashboard" class="user-dashboard" hidden>
+        <section class="dash-panel" aria-labelledby="driver-profile-heading">
+          <h2 id="driver-profile-heading">Verified Truck Partner profile</h2>
+          <p class="dash-hint" id="driver-details-hint">Your partner profile is locked to your name, mobile, and email ID for trip assignments and live tracking.</p>
+          <div id="driver-locked-details" class="locked-details" hidden></div>
+          <form id="driver-details-form" class="details-form" hidden>
+            <label>
+              <span class="field-label">Partner name</span>
+              <input id="driver-fullname" type="text" maxlength="80" placeholder="Your full name" />
+            </label>
+            <label>
+              <span class="field-label">Mobile number</span>
+              <input id="driver-phone" type="tel" maxlength="10" inputmode="numeric" pattern="[0-9]{10}" placeholder="10-digit mobile" />
+            </label>
+            <label>
+              <span class="field-label">Vehicle number</span>
+              <input id="driver-vehicle" type="text" maxlength="24" placeholder="e.g. KA01AB1234" />
+            </label>
+            <button type="submit" class="submit-btn" id="driver-details-save">Save &amp; lock</button>
+            <p id="driver-details-message" class="form-message" hidden></p>
+          </form>
+        </section>
+
+        <section class="dash-panel" aria-labelledby="driver-trips-heading">
+          <div class="customer-panel-head">
+            <div>
+              <h2 id="driver-trips-heading">Booked trips &amp; live location sharing</h2>
+              <p class="dash-hint">View loading &amp; unloading points, site contact number, and share real-time device GPS with the load poster.</p>
+            </div>
+          </div>
+          <div id="driver-trip-tabs" class="admin-filters" role="tablist" aria-label="Filter partner trips"></div>
+          <div id="driver-trips-list" class="driver-trip-list"></div>
         </section>
       </section>
 
       <section id="admin-panel" class="admin-panel" hidden>
         <div class="admin-panel-head admin-panel-top">
           <div>
-            <h2>Leads &amp; notifications</h2>
-            <p class="dash-hint">Fresh lead alerts and captured booking cards — call, WhatsApp confirm, mark booked, follow up, add notes, or delete.</p>
+            <h2>Leads, driver dispatch &amp; LR generator</h2>
+            <p class="dash-hint">Receive fresh lead cards, assign Verified Truck Partners by email or phone, monitor live GPS progress, and generate &amp; send Lorry Receipts.</p>
           </div>
           <div class="admin-head-controls">
             <button type="button" class="admin-tool-btn" id="admin-notif-toggle">Enable alerts</button>
             <button type="button" class="admin-tool-btn" id="admin-mark-seen" hidden>Mark fresh seen</button>
           </div>
         </div>
+        <datalist id="partner-suggestions"></datalist>
         <section id="admin-notifications" class="admin-notifications" hidden aria-live="polite"></section>
         <div id="admin-filters" class="admin-filters" role="tablist" aria-label="Filter leads"></div>
         <div id="admin-board" class="admin-board"></div>
@@ -121,10 +207,144 @@
     </div>
   </main>
 
-  <script type="module" src="/assets/profile.js?v=dash1"></script>
-  <script type="module" src="/assets/i18n.js?v=home1"></script>
-  <script type="module" src="/assets/nav-auth.js?v=home1"></script>
-  <footer class="site-footer">
+  <div id="lr-modal" class="vt-modal" hidden role="dialog" aria-modal="true" aria-labelledby="lr-modal-title">
+    <div class="vt-modal-backdrop" data-close-modal="lr-modal"></div>
+    <div class="vt-modal-card vt-modal-wide">
+      <div class="vt-modal-head">
+        <div>
+          <p class="profile-kicker">Nivinnya Transport &amp; Logistics</p>
+          <h2 id="lr-modal-title">Generate &amp; Send Lorry Receipt (LR)</h2>
+        </div>
+        <button type="button" class="vt-modal-close" data-close-modal="lr-modal" aria-label="Close">×</button>
+      </div>
+      <form id="lr-form" class="lr-form">
+        <input type="hidden" id="lr-lead-id" />
+        <input type="hidden" id="lr-load-id" />
+
+        <div class="lr-form-section">
+          <h3>LR &amp; Trip Details</h3>
+          <div class="lr-grid-4">
+            <label><span>LR Date</span><input type="date" id="lr-date" required /></label>
+            <label><span>LR NO</span><input type="text" id="lr-no" required maxlength="60" placeholder="e.g. NVL-2026-001" /></label>
+            <label><span>Vehicle No</span><input type="text" id="lr-vehicle-no" required maxlength="40" placeholder="KA01AB1234" /></label>
+            <label><span>Transport Mode</span><input type="text" id="lr-mode" value="By Road" maxlength="40" /></label>
+            <label><span>From</span><input type="text" id="lr-from" required maxlength="160" /></label>
+            <label><span>To</span><input type="text" id="lr-to" required maxlength="160" /></label>
+            <label><span>Delivery Type</span>
+              <select id="lr-delivery-type">
+                <option value="Door Delivery">Door Delivery</option>
+                <option value="Godown Delivery">Godown Delivery</option>
+                <option value="Full Truck Load">Full Truck Load</option>
+                <option value="Part Load">Part Load</option>
+              </select>
+            </label>
+            <label><span>Payment Status</span>
+              <select id="lr-payment-status">
+                <option value="To Be Billed">To Be Billed</option>
+                <option value="To Pay">To Pay</option>
+                <option value="Paid">Paid</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div class="lr-grid-2">
+          <div class="lr-form-section">
+            <h3>Consignor</h3>
+            <div class="lr-stack">
+              <label><span>Consignor Name</span><input type="text" id="lr-consignor-name" required maxlength="140" /></label>
+              <label><span>GST No</span><input type="text" id="lr-consignor-gst" maxlength="40" placeholder="e.g. 29XXXXX..." /></label>
+              <label><span>Address</span><textarea id="lr-consignor-address" rows="3" maxlength="360"></textarea></label>
+              <div class="lr-grid-3">
+                <label><span>E-Way Bill No</span><input type="text" id="lr-eway" maxlength="60" /></label>
+                <label><span>Invoice No</span><input type="text" id="lr-invoice" maxlength="60" /></label>
+                <label><span>Phone No</span><input type="text" id="lr-consignor-phone" maxlength="40" /></label>
+              </div>
+            </div>
+          </div>
+
+          <div class="lr-form-section">
+            <h3>Consignee</h3>
+            <div class="lr-stack">
+              <label><span>Consignee Name</span><input type="text" id="lr-consignee-name" required maxlength="140" /></label>
+              <label><span>GST NO</span><input type="text" id="lr-consignee-gst" maxlength="40" /></label>
+              <label><span>Phone No</span><input type="text" id="lr-consignee-phone" maxlength="40" /></label>
+              <label><span>Address</span><textarea id="lr-consignee-address" rows="3" maxlength="360"></textarea></label>
+            </div>
+          </div>
+        </div>
+
+        <div class="lr-form-section">
+          <div class="lr-items-head">
+            <h3>Consignment Items</h3>
+            <button type="button" class="admin-tool-btn" id="lr-add-row">+ Add item row</button>
+          </div>
+          <div class="lr-items-table-wrap">
+            <table class="lr-edit-table">
+              <thead>
+                <tr>
+                  <th>Sr No.</th>
+                  <th>Product / Material Description</th>
+                  <th>Packaging Type (L x B x H)</th>
+                  <th>Articles / Packages</th>
+                  <th>Weight</th>
+                  <th>Freight Rate</th>
+                  <th>Freight Amount</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="lr-items-body"></tbody>
+            </table>
+          </div>
+          <div class="lr-grid-4 lr-totals-row">
+            <label><span>Total Articles / Packages</span><input type="text" id="lr-total-articles" maxlength="40" /></label>
+            <label><span>Total Weight</span><input type="text" id="lr-total-weight" maxlength="40" /></label>
+            <label><span>Total Freight</span><input type="text" id="lr-total-freight" maxlength="40" /></label>
+            <label><span>Freight To Be Billed Note</span><input type="text" id="lr-freight-billed" value="Freight To Be Billed" maxlength="80" /></label>
+          </div>
+        </div>
+
+        <div class="lr-form-section">
+          <h3>AT Owner’s Risk — Insurance</h3>
+          <div class="lr-insurance-row">
+            <label class="lr-radio"><input type="radio" name="lr-insured" value="yes" /> He has Insured the Consignment.</label>
+            <label class="lr-radio"><input type="radio" name="lr-insured" value="no" checked /> He has not Insured the consignment.</label>
+          </div>
+          <div class="lr-grid-3">
+            <label><span>Insurance Company</span><input type="text" id="lr-ins-company" maxlength="120" /></label>
+            <label><span>Insured Amount</span><input type="text" id="lr-ins-amount" maxlength="60" /></label>
+            <label><span>Policy No.</span><input type="text" id="lr-ins-policy" maxlength="80" /></label>
+          </div>
+        </div>
+
+        <p id="lr-form-msg" class="form-message" hidden></p>
+        <div class="vt-modal-actions">
+          <button type="button" class="admin-action-btn" data-close-modal="lr-modal">Cancel</button>
+          <button type="submit" class="submit-btn" id="lr-save-btn">Generate &amp; Send LR to Load Poster</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="lr-view-modal" class="vt-modal" hidden role="dialog" aria-modal="true" aria-labelledby="lr-view-title">
+    <div class="vt-modal-backdrop" data-close-modal="lr-view-modal"></div>
+    <div class="vt-modal-card vt-modal-lr-sheet">
+      <div class="vt-modal-head no-print">
+        <h2 id="lr-view-title">Lorry Receipt (LR)</h2>
+        <div class="vt-modal-head-actions">
+          <button type="button" class="admin-action-btn is-book" id="lr-print-btn">Print / Save PDF</button>
+          <button type="button" class="vt-modal-close" data-close-modal="lr-view-modal" aria-label="Close">×</button>
+        </div>
+      </div>
+      <div id="lr-sheet-mount" class="lr-sheet-mount"></div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script type="module" src="/assets/profile.js?v=dash2"></script>
+  <script type="module" src="/assets/i18n.js?v=home5"></script>
+  <script type="module" src="/assets/nav-auth.js?v=home5"></script>
+  <footer class="site-footer no-print">
     <div class="footer-inner">
       <p><strong>Verified Trucks</strong> — post a load and book a truck online in India.</p>
       <h2 class="footer-services-title">Types of services we provide</h2>
