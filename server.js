@@ -248,6 +248,7 @@ app.post('/api/assignments/:leadId', (req, res) => {
     assignedDriverName: cleanStr(b.assignedDriverName, 80) || prev.assignedDriverName || 'Verified Truck Partner',
     assignedDriverPhone: driverPhone || prev.assignedDriverPhone || '',
     assignedDriverEmail: driverEmail || prev.assignedDriverEmail || '',
+    assignedDriverDlNumber: cleanStr(b.assignedDriverDlNumber, 40).toUpperCase() || prev.assignedDriverDlNumber || '',
     assignedVehicleNumber: vehicleNumber,
     quoteAmount: b.quoteAmount != null && b.quoteAmount !== '' ? Number(b.quoteAmount) : (prev.quoteAmount ?? null),
     loadingLocation: cleanStr(b.loadingLocation, 240) || prev.loadingLocation || '',
@@ -302,21 +303,46 @@ app.post('/api/tracking/:leadId', (req, res) => {
   if (lng != null && (!Number.isFinite(lng) || lng < -180 || lng > 180)) {
     return res.status(400).json({ error: 'Invalid longitude' });
   }
+  const now = Date.now();
   const store = readStore();
   const prev = store.tracking[leadId] || {};
+  const nextPct = Number.isFinite(Number(b.tripProgressPct))
+    ? Math.max(0, Math.min(100, Math.round(Number(b.tripProgressPct))))
+    : (prev.tripProgressPct ?? 0);
+  const nextAddress = b.driverAddress != null ? cleanStr(b.driverAddress, 360) : (prev.driverAddress || '');
+  const nextShortPlace = b.driverShortPlace != null ? cleanStr(b.driverShortPlace, 180) : (prev.driverShortPlace || '');
+  const source = b.source === 'admin' ? 'admin' : (prev.trackingSource || 'driver');
+  const prevHistory = Array.isArray(prev.trackingHistory) ? prev.trackingHistory : [];
+  const nextHistory = Array.isArray(b.trackingHistory)
+    ? b.trackingHistory.slice(-15).map((h) => ({
+      pct: Math.max(0, Math.min(100, Math.round(Number(h?.pct || 0)))),
+      address: cleanStr(h?.address, 360),
+      updatedAtMs: Number(h?.updatedAtMs || now),
+      by: cleanStr(h?.by, 32) || source,
+    }))
+    : (nextAddress || Number.isFinite(Number(b.tripProgressPct))
+      ? [
+        ...prevHistory.filter((h) => !(h.address === nextAddress && h.pct === nextPct)),
+        { pct: nextPct, address: nextAddress || nextShortPlace, updatedAtMs: now, by: source },
+      ].slice(-15)
+      : prevHistory);
+
   const next = {
     ...prev,
     leadId,
     driverLat: lat ?? prev.driverLat ?? null,
     driverLng: lng ?? prev.driverLng ?? null,
-    driverAddress: b.driverAddress != null ? cleanStr(b.driverAddress, 360) : (prev.driverAddress || ''),
-    driverShortPlace: b.driverShortPlace != null ? cleanStr(b.driverShortPlace, 180) : (prev.driverShortPlace || ''),
+    driverAddress: nextAddress,
+    driverShortPlace: nextShortPlace,
     driverTrackingEnabled: typeof b.driverTrackingEnabled === 'boolean' ? b.driverTrackingEnabled : Boolean(prev.driverTrackingEnabled),
-    tripProgressPct: Number.isFinite(Number(b.tripProgressPct)) ? Math.max(0, Math.min(100, Math.round(Number(b.tripProgressPct)))) : (prev.tripProgressPct ?? 0),
+    tripProgressPct: nextPct,
     tripPhase: cleanStr(b.tripPhase, 40) || prev.tripPhase || 'assigned',
     tripStatusLabel: cleanStr(b.tripStatusLabel, 140) || prev.tripStatusLabel || '',
     remainingKm: Number.isFinite(Number(b.remainingKm)) ? Number(b.remainingKm) : (prev.remainingKm ?? null),
-    driverLocationUpdatedAtMs: Date.now(),
+    trackingSource: source,
+    manualTrackingUpdatedAtMs: source === 'admin' ? now : (prev.manualTrackingUpdatedAtMs || 0),
+    driverLocationUpdatedAtMs: now,
+    trackingHistory: nextHistory,
   };
   store.tracking[leadId] = next;
   writeStore(store);
