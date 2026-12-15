@@ -340,7 +340,7 @@ html:not([lang="en"]) .play-head-copy h1 {
 
 .booking {
   display: grid;
-  grid-template-columns: minmax(280px, 400px) minmax(0, 1fr);
+  grid-template-columns: minmax(300px, 440px) minmax(0, 1fr);
   gap: 28px 40px;
   align-items: start;
 }
@@ -367,12 +367,11 @@ html:not([lang="en"]) .play-head-copy h1 {
 }
 
 .form-step {
-  display: none;
+  display: block;
 }
 
 .form-step.is-open {
   display: block;
-  animation: step-in 0.28s ease;
 }
 
 @keyframes step-in {
@@ -387,14 +386,13 @@ html:not([lang="en"]) .play-head-copy h1 {
 }
 
 .preview.is-waiting .model-picks,
-.preview.is-waiting .measure,
 .preview.is-waiting .truck-caption,
 .model-picks:empty {
   display: none;
 }
 
 .preview.is-waiting .truck-image {
-  opacity: 0.55;
+  opacity: 1;
 }
 
 .form-field {
@@ -858,7 +856,6 @@ html:not([lang="en"]) .play-head-copy h1 {
   align-items: center;
   gap: 36px;
   width: max-content;
-  animation: vehicle-parade 150s linear infinite;
 }
 
 .truck-parade-item {
@@ -1471,7 +1468,7 @@ html:not([lang="en"]) .play-head-copy h1 {
     margin: 0 auto;
   }
 
-  .form-row,
+  .route-row,
   .vip-card {
     grid-template-columns: 1fr;
   }
@@ -1655,6 +1652,12 @@ html:not([lang="en"]) .play-head-copy h1 {
 
   .text-btn {
     align-self: flex-start;
+  }
+}
+
+@media (max-width: 520px) {
+  .form-row {
+    grid-template-columns: 1fr;
   }
 }
 

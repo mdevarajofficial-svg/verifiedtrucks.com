@@ -8,10 +8,11 @@ import {
   serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
 import { auth, db } from "/assets/firebase.js";
-import { showerConfetti, MARKET_MS, MEASURE_MAX_FT, vehiclesFor, vehicleSrc, vehicleCaption, sizeClass, paradeVehicles } from "/assets/booking-common.js";
+import { showerConfetti, MARKET_MS, MEASURE_MAX_FT, vehiclesFor, vehicleSrc, vehicleCaption, sizeClass } from "/assets/booking-common.js";
 import { attachPlaceSearch, drivingRoute, formatTravelTime, searchPlaces } from "/assets/mappls.js";
 import { initRouteMap, paintRouteMap, revealRouteMap } from "/assets/route-map.js";
 import { t } from "/assets/i18n.js?v=home1";
+
 let signedInUser = null;
 onAuthStateChanged(auth, (user) => {
   signedInUser = user;
@@ -40,6 +41,7 @@ const routeStats = document.getElementById("route-stats");
 const routeKmEl = document.getElementById("route-km");
 const routeTimeEl = document.getElementById("route-time");
 const routeBufferNote = document.getElementById("route-buffer-note");
+
 let lastAutoTonnage = null;
 let pickupPlace = null;
 let dropPlace = null;
@@ -48,78 +50,47 @@ let routeKm = null;
 const STEPS = [
   { id: "loading-location", ready: (v) => v.length >= 2 },
   { id: "unloading-location", ready: (v) => v.length >= 2 },
-  { id: "size-feet", ready: (v) => {
-    const n = Number(v);
-    return Number.isFinite(n) && n >= 7 && n <= 40;
-  } },
+  {
+    id: "size-feet",
+    ready: (v) => {
+      const n = Number(v);
+      return Number.isFinite(n) && n >= 7 && n <= 40;
+    },
+  },
   { id: "body-type", ready: (v) => v === "open" || v === "container" },
   { id: "vehicle-model", ready: (v) => Boolean(v) },
-  { id: "tonnage", ready: (v) => {
-    const n = Number(v);
-    return Number.isFinite(n) && n >= 1 && n <= 100;
-  } },
+  {
+    id: "tonnage",
+    ready: (v) => {
+      const n = Number(v);
+      return Number.isFinite(n) && n >= 1 && n <= 100;
+    },
+  },
   { id: "contact-phone", ready: (v) => /^\d{10}$/.test(v) },
 ];
-
-const stepTimers = new Map();
-
-function stepEl(id) {
-  return document.querySelector(`[data-step="${id}"]`);
-}
 
 function fieldReady(step) {
   return step.ready(value(step.id));
 }
 
-function openStep(id, focus) {
-  const wrap = stepEl(id);
-  if (!wrap) return;
-  const wasClosed = !wrap.classList.contains("is-open");
-  wrap.classList.add("is-open");
-  if (focus && wasClosed) {
-    const field = document.getElementById(id);
-    requestAnimationFrame(() => field?.focus());
-  }
-}
-
-function refreshSteps(focusNext) {
-  openStep("loading-location", false);
-  openStep("unloading-location", false);
-  const routeReady = fieldReady(STEPS[0]) && fieldReady(STEPS[1]);
-  if (!routeReady) {
-    submitBtn.hidden = true;
-    return;
-  }
-  let blocked = false;
-  STEPS.slice(2).forEach((step) => {
-    if (blocked) return;
-    openStep(step.id, focusNext);
-    if (!fieldReady(step)) blocked = true;
+function revealAllSteps() {
+  document.querySelectorAll("#lead-form .form-step").forEach((el) => {
+    el.classList.add("is-open");
   });
-  submitBtn.hidden = !STEPS.every(fieldReady);
+  if (submitBtn) submitBtn.hidden = false;
 }
 
-function scheduleAdvance(id) {
-  clearTimeout(stepTimers.get(id));
-  const step = STEPS.find((s) => s.id === id);
-  if (!step || !fieldReady(step)) return;
-  const delay = id === "body-type" || id === "vehicle-model" || id === "contact-phone" ? 80 : 450;
-  const timer = setTimeout(() => refreshSteps(true), delay);
-  stepTimers.set(id, timer);
-}
-
-function advanceNow(id) {
-  clearTimeout(stepTimers.get(id));
-  refreshSteps(true);
+function focusNextStep(currentId) {
+  const idx = STEPS.findIndex((s) => s.id === currentId);
+  if (idx < 0 || idx >= STEPS.length - 1) return;
+  const next = STEPS[idx + 1];
+  document.getElementById(next.id)?.focus();
 }
 
 let tickId = null;
 let leadUnsub = null;
-let timerEndsAt = null;
 let booked = false;
 let celebrated = false;
-let frozenRemaining = 0;
-let postedLive = false;
 
 function showMessage(text, type) {
   formMessage.textContent = text;
@@ -131,36 +102,6 @@ function value(id) {
 }
 
 let lastTruckSrc = truckImage?.getAttribute("src") || "";
-
-function prefersReducedMotion() {
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
-
-function playTruckDrive() {
-  if (!truckImage || prefersReducedMotion()) return;
-  const stage = truckImage.closest(".truck-stage");
-  truckImage.classList.remove("is-driving");
-  stage?.classList.remove("is-driving");
-  void truckImage.offsetWidth;
-  truckImage.classList.add("is-driving");
-  stage?.classList.add("is-driving");
-  truckImage.addEventListener("animationend", () => {
-    truckImage.classList.remove("is-driving");
-    stage?.classList.remove("is-driving");
-  }, { once: true });
-}
-
-function mountVehicleParade() {
-  const track = document.getElementById("truck-parade-track");
-  if (!track || track.childElementCount) return;
-  const items = paradeVehicles();
-  const slide = items.map((it) => (
-    `<figure class="truck-parade-item">
-      <img src="${it.src}" alt="" width="320" height="180" decoding="async" />
-    </figure>`
-  )).join("");
-  track.innerHTML = slide + slide;
-}
 
 function hasTypedSize() {
   const n = Number(sizeInput?.value);
@@ -194,14 +135,14 @@ function updateTruckPreview() {
   const typedSize = Number(sizeInput.value);
   const hasSize = Number.isFinite(typedSize) && typedSize >= 7;
   const feet = Math.max(7, Math.min(MEASURE_MAX_FT, hasSize ? typedSize : 10));
-  if (hasSize) sizeInput.value = String(feet);
+  if (hasSize && typedSize > MEASURE_MAX_FT) sizeInput.value = String(feet);
   if (measureSlider) measureSlider.value = String(feet);
   const list = vehiclesFor(feet, bodyType);
   const prev = modelSelect.value;
   modelSelect.innerHTML = `<option value="" disabled>Select a vehicle</option>` +
     list.map((v) => `<option value="${v.id}">${v.name}</option>`).join("");
   if (list.some((v) => v.id === prev)) modelSelect.value = prev;
-  else if (list.length === 1) modelSelect.value = list[0].id;
+  else if (list.length >= 1) modelSelect.value = list[0].id;
   else modelSelect.value = "";
   const vehicle = selectedVehicle(list);
   if (!vehicle) {
@@ -209,13 +150,12 @@ function updateTruckPreview() {
     return;
   }
   const hasBody = bodyInput.value === "open" || bodyInput.value === "container";
-  if (truckImage) truckImage.hidden = !hasSize;
-  if (hasSize) {
+  if (truckImage) {
+    truckImage.hidden = false;
     const nextSrc = vehicleSrc(vehicle, bodyType);
     if (lastTruckSrc !== nextSrc) {
       lastTruckSrc = nextSrc;
       truckImage.src = nextSrc;
-      playTruckDrive();
     }
   }
   if (truckCaption) {
@@ -269,11 +209,6 @@ function celebrateBooked() {
   showerConfetti();
 }
 
-function startCountdown(endsAt) {
-  timerEndsAt = endsAt;
-  booked = false;
-}
-
 function watchLead(id) {
   if (leadUnsub) leadUnsub();
   leadUnsub = onSnapshot(doc(db, "leads", id), (snap) => {
@@ -283,41 +218,21 @@ function watchLead(id) {
   });
 }
 
-sizeInput.addEventListener("input", () => {
-  updateTruckPreview();
-  scheduleAdvance("size-feet");
-});
-sizeInput.addEventListener("blur", () => advanceNow("size-feet"));
-bodyInput.addEventListener("change", () => {
-  updateTruckPreview();
-  advanceNow("body-type");
-});
-modelSelect.addEventListener("change", () => {
-  updateTruckPreview();
-  advanceNow("vehicle-model");
-});
+sizeInput.addEventListener("input", updateTruckPreview);
+bodyInput.addEventListener("change", updateTruckPreview);
+modelSelect.addEventListener("change", updateTruckPreview);
 measureSlider?.addEventListener("input", () => {
   sizeInput.value = measureSlider.value;
   updateTruckPreview();
-  openStep("size-feet", false);
-  scheduleAdvance("size-feet");
-});
-
-["loading-location", "unloading-location", "tonnage", "contact-phone"].forEach((id) => {
-  const el = document.getElementById(id);
-  el.addEventListener("input", () => scheduleAdvance(id));
-  el.addEventListener("blur", () => advanceNow(id));
 });
 
 attachPlaceSearch(document.getElementById("loading-location"), (place) => {
   pickupPlace = place;
   refreshRoute();
-  scheduleAdvance("loading-location");
 });
 attachPlaceSearch(document.getElementById("unloading-location"), (place) => {
   dropPlace = place;
   refreshRoute();
-  scheduleAdvance("unloading-location");
 });
 
 async function resolveTypedPlace(id, current) {
@@ -343,7 +258,7 @@ form.addEventListener("keydown", (e) => {
   if (!step) return;
   if (id !== "contact-phone" || !fieldReady(step)) {
     e.preventDefault();
-    advanceNow(id);
+    focusNextStep(id);
   }
 });
 
@@ -389,7 +304,6 @@ function fillPostedFacts(details = {}) {
 }
 
 function showPosted(endsAt, leadId, details) {
-  postedLive = true;
   form.hidden = true;
   document.getElementById("form-heading").hidden = true;
   if (routePreview) routePreview.hidden = true;
@@ -479,10 +393,9 @@ async function sendLoadAlert(details) {
   });
 }
 
-mountVehicleParade();
 initRouteMap(document.getElementById("route-map"));
+revealAllSteps();
 updateTruckPreview();
-refreshSteps(false);
 syncRightPane();
 
 const existing = postedParams();
@@ -515,13 +428,15 @@ form.addEventListener("submit", async (e) => {
   const contactPhone = value("contact-phone");
   const vehicle = selectedVehicle(vehiclesFor(sizeFeet, bodyType));
 
-  if (!loadingLocation || !unloadingLocation || !sizeFeet || !bodyType || !tonnage || !contactPhone || !vehicle) {
-    showMessage(t("fillAll"), "error");
+  const firstInvalid = STEPS.find((step) => !fieldReady(step));
+  if (firstInvalid) {
+    showMessage(firstInvalid.id === "contact-phone" && contactPhone ? t("badPhone") : t("fillAll"), "error");
+    document.getElementById(firstInvalid.id)?.focus();
     return;
   }
 
-  if (!/^\d{10}$/.test(contactPhone)) {
-    showMessage(t("badPhone"), "error");
+  if (!loadingLocation || !unloadingLocation || !sizeFeet || !bodyType || !tonnage || !contactPhone || !vehicle) {
+    showMessage(t("fillAll"), "error");
     return;
   }
 
@@ -529,12 +444,18 @@ form.addEventListener("submit", async (e) => {
   submitBtn.dataset.busy = "1";
   submitBtn.textContent = t("posting");
   const endsAt = Date.now() + MARKET_MS;
-  if (!pickupPlace) {
-    pickupPlace = (await searchPlaces(loadingLocation))[0] || { name: loadingLocation, address: loadingLocation };
-  }
-  if (!dropPlace) {
-    dropPlace = (await searchPlaces(unloadingLocation))[0] || { name: unloadingLocation, address: unloadingLocation };
-  }
+
+  const [resolvedPickup, resolvedDrop] = await Promise.all([
+    pickupPlace
+      ? Promise.resolve(pickupPlace)
+      : searchPlaces(loadingLocation).then((hits) => hits[0] || { name: loadingLocation, address: loadingLocation }),
+    dropPlace
+      ? Promise.resolve(dropPlace)
+      : searchPlaces(unloadingLocation).then((hits) => hits[0] || { name: unloadingLocation, address: unloadingLocation }),
+  ]);
+  pickupPlace = resolvedPickup;
+  dropPlace = resolvedDrop;
+
   if (!routeKm) {
     routeKm = await drivingRoute(pickupPlace, dropPlace);
     paintRouteFacts();

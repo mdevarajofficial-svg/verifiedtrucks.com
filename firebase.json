@@ -29,8 +29,9 @@
       { "source": "/verify-truck.html", "destination": "/index.html" },
       { "source": "/profile", "destination": "/profile.html" },
       { "source": "/routes", "destination": "/routes.html" },
-      { "source": "/load-market", "destination": "/load-market.html" },
-      { "source": "/app", "destination": "/load-market.html" },
+      { "source": "/load-market", "destination": "/index.html" },
+      { "source": "/load-market.html", "destination": "/index.html" },
+      { "source": "/app", "destination": "/index.html" },
       { "source": "/vip", "destination": "/index.html" },
       { "source": "/vip.html", "destination": "/index.html" },
       { "source": "**", "destination": "/index.html" }
