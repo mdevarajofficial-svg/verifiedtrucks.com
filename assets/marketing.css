@@ -187,13 +187,13 @@ html:not([lang="en"]) .play-head-copy h1 {
 }
 
 .hero-intro {
-  margin: 4px 0 28px;
+  margin: 0 0 16px;
   text-align: center;
 }
 
 .hero-kicker {
-  margin: 0 0 8px;
-  font-size: 0.75rem;
+  margin: 0 0 6px;
+  font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.18em;
   text-transform: uppercase;
@@ -201,10 +201,10 @@ html:not([lang="en"]) .play-head-copy h1 {
 }
 
 .hero-intro h1 {
-  margin: 0 auto 10px;
-  max-width: 20ch;
+  margin: 0 auto 4px;
+  max-width: 24ch;
   font-family: Outfit, "DM Sans", sans-serif;
-  font-size: clamp(1.7rem, 4.6vw, 2.55rem);
+  font-size: clamp(1.45rem, 3.6vw, 2.15rem);
   font-weight: 800;
   letter-spacing: -0.04em;
   line-height: 1.12;
@@ -340,30 +340,30 @@ html:not([lang="en"]) .play-head-copy h1 {
 
 .booking {
   display: grid;
-  grid-template-columns: minmax(300px, 440px) minmax(0, 1fr);
-  gap: 28px 40px;
+  grid-template-columns: minmax(300px, 420px) minmax(0, 1fr);
+  gap: 20px 32px;
   align-items: start;
 }
 
 .lead-form-container {
   background: #fff;
-  border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-  padding: 24px;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  padding: 16px 18px;
   width: 100%;
 }
 
 .lead-form-container h1,
 .lead-form-container h2 {
-  margin: 0 0 20px;
-  font-size: 1.25rem;
-  font-weight: 600;
+  margin: 0 0 12px;
+  font-size: 1.12rem;
+  font-weight: 700;
 }
 
 .form-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  gap: 10px;
 }
 
 .form-step {
@@ -396,21 +396,21 @@ html:not([lang="en"]) .play-head-copy h1 {
 }
 
 .form-field {
-  margin-bottom: 16px;
+  margin-bottom: 10px;
 }
 
 .form-field label {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 6px;
-  font-size: 0.875rem;
-  font-weight: 500;
+  gap: 6px;
+  margin-bottom: 4px;
+  font-size: 0.8rem;
+  font-weight: 600;
 }
 
 .field-icon {
-  width: 22px;
-  height: 22px;
+  width: 18px;
+  height: 18px;
   flex-shrink: 0;
 }
 
@@ -425,12 +425,12 @@ html:not([lang="en"]) .play-head-copy h1 {
 .form-field input,
 .form-field select {
   width: 100%;
-  min-height: 48px;
-  padding: 12px 14px;
-  border: 1px solid #ddd;
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid #d4d4d8;
   border-radius: 8px;
   font-family: inherit;
-  font-size: 16px;
+  font-size: 15px;
   box-sizing: border-box;
   background: #fff;
   color: #000;
@@ -440,8 +440,8 @@ html:not([lang="en"]) .play-head-copy h1 {
 .form-field select {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23111' stroke-width='2.4'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
-  background-position: right 12px center;
-  padding-right: 40px;
+  background-position: right 10px center;
+  padding-right: 32px;
 }
 
 .form-field input:focus,
@@ -458,15 +458,15 @@ html:not([lang="en"]) .play-head-copy h1 {
 
 .submit-btn {
   width: 100%;
-  min-height: 52px;
-  padding: 14px 16px;
-  margin-top: 8px;
+  min-height: 44px;
+  padding: 10px 14px;
+  margin-top: 4px;
   border: none;
   border-radius: 8px;
   background: #0284c7;
   color: #fff;
   font-family: inherit;
-  font-size: 1.0625rem;
+  font-size: 0.98rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -899,6 +899,12 @@ html:not([lang="en"]) .play-head-copy h1 {
   height: auto;
   display: block;
   transform-origin: center center;
+}
+
+.truck-image.is-route-art {
+  border-radius: 16px;
+  border: 1px solid #bae6fd;
+  box-shadow: 0 12px 30px rgba(2, 132, 199, 0.12);
 }
 
 .truck-stage {
@@ -1534,17 +1540,22 @@ html:not([lang="en"]) .play-head-copy h1 {
 
   .route-row,
   .vip-card {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .vip-card {
     grid-template-columns: 1fr;
   }
 
   .page {
-    padding: 12px 14px calc(24px + env(safe-area-inset-bottom));
+    padding: 8px 12px calc(20px + env(safe-area-inset-bottom));
   }
 
   .lead-form-container {
-    padding: 16px;
+    padding: 12px;
     box-shadow: none;
-    border: 1px solid #eee;
+    border: 1px solid #e2e8f0;
   }
 
   .ten-mark,
@@ -1719,7 +1730,7 @@ html:not([lang="en"]) .play-head-copy h1 {
   }
 }
 
-@media (max-width: 520px) {
+@media (max-width: 340px) {
   .form-row {
     grid-template-columns: 1fr;
   }
@@ -3355,8 +3366,24 @@ html:not([lang="en"]) .play-head-copy h1 {
 
   .lead-form-container {
     order: 1;
-    padding: 16px 14px;
-    border-radius: 14px;
+    padding: 12px;
+    border-radius: 12px;
+  }
+
+  .lead-form-container h2 {
+    margin: 0 0 10px;
+    font-size: 1.05rem;
+  }
+
+  .form-field {
+    margin-bottom: 8px;
+  }
+
+  .form-field input,
+  .form-field select {
+    min-height: 38px;
+    padding: 7px 9px;
+    font-size: 16px;
   }
 
   .booking-stage,
@@ -3385,6 +3412,12 @@ html:not([lang="en"]) .play-head-copy h1 {
   .truck-image {
     max-height: 210px;
     width: auto;
+  }
+
+  .truck-image.is-route-art {
+    width: 100%;
+    max-height: 220px;
+    object-fit: cover;
   }
 
   .truck-caption {

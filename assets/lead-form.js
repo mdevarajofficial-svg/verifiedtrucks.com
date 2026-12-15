@@ -119,7 +119,8 @@ function value(id) {
   return document.getElementById(id)?.value.trim() || "";
 }
 
-let lastTruckSrc = truckImage?.getAttribute("src") || "";
+const DEFAULT_ROUTE_ART = "/src/assets/images/bangalore_hyderabad_route_1797308434377.jpg";
+let lastTruckSrc = truckImage?.getAttribute("src") || DEFAULT_ROUTE_ART;
 
 function hasTypedSize() {
   const n = Number(sizeInput?.value);
@@ -163,7 +164,8 @@ function updateTruckPreview() {
   const hasBody = bodyInput.value === "open" || bodyInput.value === "container";
   if (truckImage) {
     truckImage.hidden = false;
-    const nextSrc = vehicleSrc(vehicle, bodyType);
+    truckImage.classList.toggle("is-route-art", !hasSize);
+    const nextSrc = hasSize ? vehicleSrc(vehicle, bodyType) : DEFAULT_ROUTE_ART;
     if (lastTruckSrc !== nextSrc) {
       lastTruckSrc = nextSrc;
       truckImage.src = nextSrc;
