@@ -5,13 +5,12 @@ import {
   deleteDoc,
   doc,
   getDoc,
-  getDocs,
   onSnapshot,
   serverTimestamp,
   setDoc,
   updateDoc,
 } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
-import { digits, detailsAreLocked, isAdminUser } from "./admin.js";
+import { digits, detailsAreLocked, isAdminContact, isAdminUser } from "./admin.js";
 import {
   auth,
   db,
@@ -21,11 +20,10 @@ import {
   explainAuthError,
   uploadProfilePhoto,
 } from "./firebase.js";
-import { haversineKm, reverseGeocode } from "./mappls.js";
+import { haversineKm } from "./mappls.js";
 
 const SEEN_KEY = "vt_admin_seen_ms";
 const MANUAL_KEY = "vt_manual_session_v1";
-const PENDING_ROLE_KEY = "vt_pending_login_role";
 const FRESH_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 const gate = document.getElementById("profile-gate");
@@ -40,10 +38,8 @@ const photoBtn = document.getElementById("profile-photo-btn");
 const photoErr = document.getElementById("profile-photo-error");
 
 const manualForm = document.getElementById("manual-profile-form");
-const manualVehicleWrap = document.getElementById("manual-vehicle-wrap");
 const manualError = document.getElementById("manual-error");
 
-let selectedLoginRole = readPendingRole();
 let currentUser = null;
 let manualSession = readManualSession();
 let profile = null;
@@ -51,27 +47,23 @@ let activeShellKey = "";
 
 let adminUnsub = null;
 let myLeadsUnsub = null;
-let driverLeadsUnsub = null;
 let loadsUnsub = null;
 let bidsUnsub = null;
 let serverPollId = null;
 
 let allLeads = [];
 let myRawLeads = [];
-let driverRawLeads = [];
 let allLoadsMap = new Map();
 let bidsByLoad = new Map();
-let serverState = { assignments: {}, tracking: {}, lrs: {} };
-let registeredPartners = [];
+let serverState = { assignments: {}, tracking: {}, lrs: {}, leads: {} };
 
-let adminSection = "dispatch"; // inbox | dispatch | fleet | partners | lrs
+let adminSection = "dispatch"; // dispatch | inbox | fleet | lrs
 let adminFilter = "all";       // all | searching | follow_up | booked | assigned | in_transit | reached | lr
+let adminModeFilter = "all";   // all | road | courier | air | sea | rail | warehouse | callback
 let adminSearch = "";
 
 let customerFilter = "all";    // all | accepted | searching | lr
 let customerSearch = "";
-
-let driverFilter = "active";   // active | completed | lr
 
 let initialSnapshotDone = false;
 const knownLeadIds = new Set();
@@ -81,30 +73,8 @@ const adminFeedbackMap = new Map(); // leadId -> { text, type }
 
 let lastAdminSig = "";
 let lastCustomerSig = "";
-let lastDriverSig = "";
 
 const customerLeafletMaps = new Map();
-let activeWatchId = null;
-let activeWatchLeadId = null;
-let lastGeocodeSentAt = 0;
-let lastGeocodeCoords = null;
-const driverGpsStatus = new Map();
-
-function readPendingRole() {
-  try {
-    return localStorage.getItem(PENDING_ROLE_KEY) === "driver" ? "driver" : "customer";
-  } catch {
-    return "customer";
-  }
-}
-
-function savePendingRole(role) {
-  try {
-    localStorage.setItem(PENDING_ROLE_KEY, role === "driver" ? "driver" : "customer");
-  } catch {
-    /* ignore */
-  }
-}
 
 function readManualSession() {
   try {
@@ -147,8 +117,7 @@ function initialsFrom(name, fallback = "VT") {
 
 function activeRole() {
   // Admin dashboard requires verified Firebase Google sign-in
-  if (currentUser && isAdminUser(currentUser, profile)) return "admin";
-  if (profile?.role === "driver") return "driver";
+  if (currentUser && isAdminUser(currentUser)) return "admin";
   return "customer";
 }
 
@@ -159,32 +128,38 @@ function isEditingInside(containerId) {
   return /^(INPUT|TEXTAREA|SELECT)$/i.test(active.tagName) && active.type !== "search";
 }
 
-function syncLoginRoleUI() {
-  document.querySelectorAll("[data-login-role]").forEach((btn) => {
-    const active = btn.dataset.loginRole === selectedLoginRole;
-    btn.classList.toggle("is-active", active);
-    btn.setAttribute("aria-selected", active ? "true" : "false");
-  });
-  if (manualVehicleWrap) {
-    manualVehicleWrap.hidden = selectedLoginRole !== "driver";
-  }
-  const googleLabel = googleBtn?.querySelector(".google-btn-label");
-  if (googleLabel) {
-    googleLabel.textContent = selectedLoginRole === "driver"
-      ? "Continue with Google (Verified Truck Partner)"
-      : "Continue with Google";
-  }
-}
-
-document.querySelectorAll("[data-login-role]").forEach((btn) => {
+// Mobile header drawer toggle
+(function initMobileDrawer() {
+  const btn = document.getElementById("pf-menu-btn");
+  const drawer = document.getElementById("pf-mobile-drawer");
+  if (!btn || !drawer) return;
+  const close = () => {
+    drawer.hidden = true;
+    btn.setAttribute("aria-expanded", "false");
+  };
   btn.addEventListener("click", () => {
-    selectedLoginRole = btn.dataset.loginRole === "driver" ? "driver" : "customer";
-    savePendingRole(selectedLoginRole);
-    syncLoginRoleUI();
+    const nextOpen = drawer.hidden;
+    drawer.hidden = !nextOpen;
+    btn.setAttribute("aria-expanded", nextOpen ? "true" : "false");
+  });
+  drawer.addEventListener("click", (e) => {
+    if (e.target.closest("a")) close();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !drawer.hidden) close();
+  });
+  window.addEventListener("resize", () => {
+    if (window.innerWidth > 900 && !drawer.hidden) close();
+  });
+})();
+
+["manual-phone", "profile-phone"].forEach((id) => {
+  const el = document.getElementById(id);
+  el?.addEventListener("input", () => {
+    const clean = digits(el.value).slice(0, 10);
+    if (el.value !== clean) el.value = clean;
   });
 });
-
-syncLoginRoleUI();
 
 function showGate(title, copy) {
   gate.hidden = false;
@@ -202,9 +177,8 @@ function paintLoggedOutGate() {
   activeShellKey = "";
   showGate(
     "Sign in",
-    "Choose Customer or Verified Truck Partner, then continue with Google or create your locked profile."
+    "Continue with Google or enter your details to open your account."
   );
-  syncLoginRoleUI();
 }
 
 function showGateError(err) {
@@ -225,7 +199,6 @@ function showManualMsg(text, type = "error") {
 googleBtn?.addEventListener("click", async () => {
   gateErr.hidden = true;
   gateErr.className = "form-message";
-  savePendingRole(selectedLoginRole);
   googleBtn.disabled = true;
   const label = googleBtn.querySelector(".google-btn-label");
   if (label) label.textContent = "Opening Google…";
@@ -235,7 +208,7 @@ googleBtn?.addEventListener("click", async () => {
     showGateError(err);
   } finally {
     googleBtn.disabled = false;
-    syncLoginRoleUI();
+    if (label) label.textContent = "Continue with Google";
   }
 });
 
@@ -243,9 +216,8 @@ manualForm?.addEventListener("submit", async (e) => {
   e.preventDefault();
   showManualMsg("");
   const name = document.getElementById("manual-name")?.value.trim() || "";
-  const phone = digits(document.getElementById("manual-phone")?.value);
+  const phone = digits(document.getElementById("manual-phone")?.value).slice(0, 10);
   const email = cleanEmail(document.getElementById("manual-email")?.value);
-  const vehicleNumber = (document.getElementById("manual-vehicle")?.value || "").trim().toUpperCase();
   const btn = document.getElementById("manual-save-btn");
 
   if (name.length < 2) {
@@ -260,6 +232,10 @@ manualForm?.addEventListener("submit", async (e) => {
     showManualMsg("Enter a valid email ID.");
     return;
   }
+  if (isAdminContact(email, phone)) {
+    showManualMsg("Admin accounts must sign in using Continue with Google above.");
+    return;
+  }
 
   if (btn) btn.disabled = true;
   try {
@@ -270,36 +246,37 @@ manualForm?.addEventListener("submit", async (e) => {
         name,
         phone,
         email,
-        role: selectedLoginRole,
-        vehicleNumber: selectedLoginRole === "driver" ? vehicleNumber : "",
+        role: "customer",
       }),
     });
+    const contentType = res.headers.get("content-type") || "";
+    if (!contentType.includes("application/json")) {
+      throw new Error("Profile sign-in service is temporarily unavailable. Please use Continue with Google.");
+    }
     const data = await res.json();
     if (!res.ok || !data.profile) {
       throw new Error(data.error || "Could not save profile.");
     }
-    saveManualSession(data.profile);
-    profile = data.profile;
+    const nextProfile = { ...data.profile, role: "customer" };
+    saveManualSession(nextProfile);
+    profile = nextProfile;
     lastAdminSig = "";
     lastCustomerSig = "";
-    lastDriverSig = "";
     renderShell(true);
     showApp();
   } catch (err) {
-    showManualMsg(err.message || "Could not create profile.");
+    showManualMsg(err.message || "Could not sign in with profile details.");
   } finally {
     if (btn) btn.disabled = false;
   }
 });
 
 signOutBtn?.addEventListener("click", async () => {
-  stopLiveGpsWatch();
   saveManualSession(null);
   profile = null;
   activeShellKey = "";
   lastAdminSig = "";
   lastCustomerSig = "";
-  lastDriverSig = "";
   if (currentUser) {
     await signOutUser();
   } else {
@@ -353,8 +330,8 @@ async function syncProfileToServer(p) {
         displayName: p.displayName || p.name || "",
         phone: p.phone || "",
         email: p.email || "",
-        role: p.role || (currentUser && isAdminUser(currentUser, p) ? "admin" : "customer"),
-        vehicleNumber: p.vehicleNumber || "",
+        role: currentUser && isAdminUser(currentUser) ? "admin" : "customer",
+        vehicleNumber: "",
         detailsLocked: Boolean(p.detailsLocked),
         authMode: p.authMode || "google",
       }),
@@ -406,12 +383,13 @@ async function mergeProfile(uid, extra) {
 onAuthStateChanged(auth, async (user) => {
   currentUser = user;
   if (!user) {
-    if (manualSession?.uid) {
-      profile = manualSession;
+    if (manualSession?.uid && !isAdminContact(manualSession.email, manualSession.phone)) {
+      profile = { ...manualSession, role: "customer" };
       renderShell(false);
       showApp();
       return;
     }
+    if (manualSession) saveManualSession(null);
     stopAllListeners();
     paintLoggedOutGate();
     return;
@@ -420,7 +398,7 @@ onAuthStateChanged(auth, async (user) => {
   saveManualSession(null);
   try {
     const snap = await getDoc(doc(db, "users", user.uid));
-    const desiredRole = isAdminUser(user, snap.data() || {}) ? "admin" : readPendingRole();
+    const desiredRole = isAdminUser(user) ? "admin" : "customer";
     if (!snap.exists()) {
       await mergeProfile(user.uid, {
         email: user.email,
@@ -428,8 +406,8 @@ onAuthStateChanged(auth, async (user) => {
         photoURL: user.photoURL,
         role: desiredRole,
       });
-    } else if (!snap.data()?.role && desiredRole === "driver") {
-      await mergeProfile(user.uid, { role: "driver" });
+    } else if (desiredRole === "admin" && snap.data()?.role !== "admin") {
+      await mergeProfile(user.uid, { role: "admin" });
     }
     profile = (await getDoc(doc(db, "users", user.uid))).data() || {};
     await syncProfileToServer({
@@ -449,7 +427,6 @@ onAuthStateChanged(auth, async (user) => {
 function stopAllListeners() {
   stopAdmin();
   stopMyLeads();
-  stopDriverLeads();
   if (loadsUnsub) loadsUnsub();
   if (bidsUnsub) bidsUnsub();
   if (serverPollId) clearInterval(serverPollId);
@@ -461,55 +438,18 @@ function stopAllListeners() {
 async function fetchServerState() {
   try {
     const res = await fetch("/api/state", { cache: "no-store" });
-    if (res.ok) {
+    const ct = res.headers.get("content-type") || "";
+    if (res.ok && ct.includes("application/json")) {
       const data = await res.json();
       serverState = {
         assignments: data.assignments || {},
         tracking: data.tracking || {},
         lrs: data.lrs || {},
+        leads: data.leads || {},
       };
     }
   } catch {
     /* ignore */
-  }
-}
-
-async function fetchRegisteredPartners() {
-  const map = new Map();
-  try {
-    const res = await fetch("/api/profiles/partners", { cache: "no-store" });
-    if (res.ok) {
-      const data = await res.json();
-      (data.partners || []).forEach((p) => {
-        const key = cleanEmail(p.email) || digits(p.phone) || p.uid;
-        if (key) map.set(key, p);
-      });
-    }
-  } catch {
-    /* ignore */
-  }
-  if (currentUser && isAdminUser(currentUser, profile)) {
-    try {
-      const snap = await getDocs(collection(db, "users"));
-      snap.docs.forEach((d) => {
-        const u = { uid: d.id, ...d.data() };
-        if (u.role === "driver") {
-          const key = cleanEmail(u.email) || digits(u.phone) || u.uid;
-          if (key) map.set(key, { ...map.get(key), ...u });
-        }
-      });
-    } catch {
-      /* ignore */
-    }
-  }
-  registeredPartners = Array.from(map.values());
-  const dl = document.getElementById("partner-suggestions");
-  if (dl) {
-    dl.innerHTML = registeredPartners.map((p) => {
-      const label = [p.name, p.phone, p.email, p.vehicleNumber].filter(Boolean).join(" · ");
-      const value = p.email || p.phone || "";
-      return value ? `<option value="${escapeHtml(value)}">${escapeHtml(label)}</option>` : "";
-    }).join("");
   }
 }
 
@@ -550,14 +490,13 @@ document.addEventListener("visibilitychange", () => {
 });
 
 function refreshActiveRoleView(force = false) {
-  const role = activeRole();
-  if (role === "admin") renderAdminView(force);
-  else if (role === "driver") renderDriverView(force);
+  if (activeRole() === "admin") renderAdminView(force);
   else renderCustomerView(force);
 }
 
 function renderShell(forceRestart = false) {
   const role = activeRole();
+  const isAdmin = role === "admin";
   const uid = currentUser?.uid || profile?.uid || "";
   const shellKey = `${role}:${uid}`;
 
@@ -565,23 +504,23 @@ function renderShell(forceRestart = false) {
   const locked = detailsAreLocked(profile) || profile?.detailsLocked === true;
   const name = profile?.name || currentUser?.displayName || "Account";
 
-  const roleLabel = role === "admin"
-    ? "Admin Dispatch"
-    : (role === "driver" ? "Verified Truck Partner" : "Load Customer");
-  document.getElementById("profile-role").textContent = roleLabel;
+  document.getElementById("pf-hero-card")?.classList.toggle("is-admin", isAdmin);
+  document.getElementById("profile-role").textContent = isAdmin
+    ? "Admin Control Center"
+    : "Customer Account";
 
+  const showLocked = locked && !isAdmin;
   const lockPill = document.getElementById("profile-lock-pill");
-  if (lockPill) {
-    lockPill.hidden = !(locked && role !== "admin");
-  }
+  const lockSep = document.getElementById("profile-lock-sep");
+  if (lockPill) lockPill.hidden = !showLocked;
+  if (lockSep) lockSep.hidden = !showLocked;
 
-  document.getElementById("profile-name").textContent = role === "admin"
-    ? "Verified Trucks — Control Center"
-    : (role === "driver" ? name : name);
+  document.getElementById("profile-name").textContent = isAdmin
+    ? "Operations & Dispatch"
+    : name;
   document.getElementById("profile-email").textContent = [
     currentUser?.email || profile?.email || "",
     profile?.phone ? `+91 ${profile.phone}` : "",
-    role === "driver" && profile?.vehicleNumber ? `Vehicle ${profile.vehicleNumber}` : "",
   ].filter(Boolean).join(" · ");
 
   const avatar = document.getElementById("profile-avatar");
@@ -597,44 +536,32 @@ function renderShell(forceRestart = false) {
     avatar.removeAttribute("src");
     if (fallbackAvatar) {
       fallbackAvatar.hidden = false;
-      fallbackAvatar.textContent = role === "admin" ? "AD" : initialsFrom(name);
+      fallbackAvatar.textContent = isAdmin ? "AD" : initialsFrom(name);
     }
   }
   if (photoBtn) photoBtn.hidden = isManual;
   const bookLink = document.getElementById("hero-book-link");
-  if (bookLink) bookLink.hidden = role !== "customer";
+  if (bookLink) bookLink.hidden = isAdmin;
 
   const userDash = document.getElementById("user-dashboard");
-  const driverDash = document.getElementById("driver-dashboard");
   const adminPanel = document.getElementById("admin-panel");
+  if (userDash) userDash.hidden = isAdmin;
+  if (adminPanel) adminPanel.hidden = !isAdmin;
 
-  if (userDash) userDash.hidden = role !== "customer";
-  if (driverDash) driverDash.hidden = role !== "driver";
-  if (adminPanel) adminPanel.hidden = role !== "admin";
-
-  if (role === "customer") paintCustomerDetailsForm(locked);
-  if (role === "driver") paintDriverProfile(locked);
+  if (!isAdmin) paintCustomerDetailsForm(locked);
 
   if (!forceRestart && activeShellKey === shellKey) {
     return;
   }
   activeShellKey = shellKey;
 
-  if (role === "admin") {
+  if (isAdmin) {
     stopMyLeads();
-    stopDriverLeads();
     syncNotifButton();
-    fetchRegisteredPartners();
     startSharedSync();
     listenAdmin();
-  } else if (role === "driver") {
-    stopAdmin();
-    stopMyLeads();
-    startSharedSync();
-    listenDriverLeads();
   } else {
     stopAdmin();
-    stopDriverLeads();
     startSharedSync();
     listenMyLeads();
   }
@@ -650,7 +577,7 @@ function paintCustomerDetailsForm(locked) {
 
   if (locked) {
     if (form) form.hidden = true;
-    if (hint) hint.textContent = "Locked customer identity — used automatically across bookings, quotes, live tracking, and LRs.";
+    if (hint) hint.textContent = "Your name, mobile, and email stay locked and link all quotes, live tracking, and Lorry Receipts.";
     if (box) {
       box.hidden = false;
       box.innerHTML = `
@@ -704,107 +631,56 @@ document.getElementById("details-form")?.addEventListener("submit", async (e) =>
   }
 });
 
-function paintDriverProfile(locked) {
-  const form = document.getElementById("driver-details-form");
-  const box = document.getElementById("driver-locked-details");
-  const hint = document.getElementById("driver-details-hint");
-  const nameInput = document.getElementById("driver-fullname");
-  const phoneInput = document.getElementById("driver-phone");
-  const vehicleInput = document.getElementById("driver-vehicle");
 
-  if (locked) {
-    if (form) form.hidden = true;
-    if (hint) hint.textContent = "Verified Truck Partner details are locked to this account for trip dispatch & live GPS tracking.";
-    if (box) {
-      box.hidden = false;
-      const veh = profile?.vehicleNumber || "";
-      box.innerHTML = `
-        <div class="locked-grid locked-grid-4">
-          <div class="filled-field-box"><span>Partner Name</span><strong>${escapeHtml(profile?.name || "—")}</strong></div>
-          <div class="filled-field-box"><span>Mobile Number</span><strong class="tabular-mono">${escapeHtml(profile?.phone || "—")}</strong></div>
-          <div class="filled-field-box"><span>Email ID</span><strong>${escapeHtml(profile?.email || currentUser?.email || "—")}</strong></div>
-          <div class="filled-field-box"><span>Vehicle No.</span><strong class="tabular-mono">${veh ? escapeHtml(veh) : `<button type="button" class="inline-link-btn" id="driver-set-veh-btn">+ Set vehicle no.</button>`}</strong></div>
-        </div>
-        ${!veh ? `
-          <form id="driver-veh-quick-form" class="driver-veh-quick" hidden>
-            <input type="text" id="driver-veh-quick-input" maxlength="24" placeholder="Enter Vehicle No. (e.g. KA01AB1234)" required />
-            <button type="submit" class="admin-action-btn is-book">Save vehicle</button>
-          </form>` : ""}`;
-    }
-    return;
-  }
-  if (form) form.hidden = false;
-  if (box) box.hidden = true;
-  if (nameInput) nameInput.value = profile?.name || currentUser?.displayName || "";
-  if (phoneInput) phoneInput.value = profile?.phone || "";
-  if (vehicleInput) vehicleInput.value = profile?.vehicleNumber || "";
-}
-
-document.getElementById("driver-locked-details")?.addEventListener("click", (e) => {
-  if (e.target.id === "driver-set-veh-btn") {
-    const f = document.getElementById("driver-veh-quick-form");
-    if (f) {
-      f.hidden = false;
-      document.getElementById("driver-veh-quick-input")?.focus();
-    }
-  }
-});
-
-document.getElementById("driver-locked-details")?.addEventListener("submit", async (e) => {
-  if (e.target.id !== "driver-veh-quick-form") return;
-  e.preventDefault();
-  const veh = (document.getElementById("driver-veh-quick-input")?.value || "").trim().toUpperCase();
-  if (veh.length < 4) return;
-  if (currentUser) {
-    await mergeProfile(currentUser.uid, { vehicleNumber: veh });
-  } else if (manualSession) {
-    const updated = { ...manualSession, vehicleNumber: veh };
-    saveManualSession(updated);
-    await syncProfileToServer(updated);
-  }
-  profile = { ...profile, vehicleNumber: veh };
-  renderShell(false);
-});
-
-document.getElementById("driver-details-form")?.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const msg = document.getElementById("driver-details-message");
-  const name = document.getElementById("driver-fullname")?.value.trim() || "";
-  const phone = digits(document.getElementById("driver-phone")?.value);
-  const vehicleNumber = (document.getElementById("driver-vehicle")?.value || "").trim().toUpperCase();
-  const showMsg = (text, type) => {
-    if (!msg) return;
-    msg.hidden = false;
-    msg.className = `form-message ${type || ""}`;
-    msg.textContent = text;
-  };
-  if (detailsAreLocked(profile) || profile?.detailsLocked) {
-    showMsg("Partner details are already locked.", "error");
-    return;
-  }
-  if (name.length < 2) { showMsg("Enter your full name.", "error"); return; }
-  if (!/^\d{10}$/.test(phone)) { showMsg("Enter a 10-digit mobile number.", "error"); return; }
-  try {
-    if (currentUser) {
-      await mergeProfile(currentUser.uid, {
-        name,
-        phone,
-        email: currentUser.email || profile?.email || "",
-        role: "driver",
-        vehicleNumber,
-        detailsLocked: true,
-      });
-      profile = { ...profile, name, phone, role: "driver", vehicleNumber, detailsLocked: true };
-    }
-    showMsg("Partner profile saved and locked.", "success");
-    renderShell(false);
-    renderDriverView(true);
-  } catch (err) {
-    showMsg(err?.message || "Could not save partner details.", "error");
-  }
-});
 
 // ================= UNIFIED LIFECYCLE & DATA MERGE =================
+const SERVICE_MODE_LABELS = {
+  road: "Road Freight",
+  courier: "Express Courier",
+  air: "Air Cargo",
+  sea: "Sea Freight",
+  rail: "Rail Freight",
+  warehouse: "Warehousing & 3PL",
+  callback: "Callback Request",
+};
+
+function formatServiceModeLabel(lead) {
+  const mode = String(lead?.serviceMode || "").toLowerCase();
+  if (!mode) return "";
+  const base = SERVICE_MODE_LABELS[mode] || mode;
+  const sub = String(lead?.subService || "").trim();
+  if (mode === "road" && (!sub || sub === "FTL")) return "";
+  return sub && sub.toLowerCase() !== base.toLowerCase() ? `${base} · ${sub}` : base;
+}
+
+function combinedRawLeads(primaryList) {
+  const byKey = new Map();
+  const seenCodes = new Set();
+  (primaryList || []).forEach((l) => {
+    if (!l || !l.id) return;
+    byKey.set(l.id, l);
+    const code = String(l.trackingCode || "").trim().toUpperCase();
+    if (code) seenCodes.add(code);
+  });
+  Object.values(serverState.leads || {}).forEach((sl) => {
+    if (!sl || !sl.id) return;
+    const code = String(sl.trackingCode || "").trim().toUpperCase();
+    if (byKey.has(sl.id) || (code && seenCodes.has(code))) return;
+    byKey.set(sl.id, sl);
+    if (code) seenCodes.add(code);
+  });
+  return Array.from(byKey.values());
+}
+
+function findRawLeadById(id) {
+  if (!id) return null;
+  const fromFs = allLeads.find((l) => l.id === id);
+  if (fromFs) return fromFs;
+  if (serverState.leads?.[id]) return serverState.leads[id];
+  if (serverState.assignments?.[id]) return { id, ...serverState.assignments[id] };
+  return null;
+}
+
 function mergeTripRecord(lead) {
   const load = lead.loadId ? allLoadsMap.get(lead.loadId) : null;
   const assign = serverState.assignments?.[lead.id] || {};
@@ -841,6 +717,13 @@ function mergeTripRecord(lead) {
     contactPhone: lead.contactPhone || assign.contactPhone || "",
     customerName: lead.customerName || assign.customerName || "",
     customerEmail: lead.customerEmail || assign.customerEmail || "",
+    serviceMode: lead.serviceMode || assign.serviceMode || load?.serviceMode || "road",
+    subService: lead.subService || assign.subService || load?.subService || "",
+    trackingCode: lead.trackingCode || assign.trackingCode || load?.trackingCode || "",
+    cargoSummary: lead.cargoSummary || load?.cargoSummary || "",
+    companyName: lead.companyName || "",
+    commodity: lead.commodity || "",
+    pickupDate: lead.pickupDate || "",
     booked: Boolean(lead.booked || load?.booked || assign.booked || acceptedBid),
     status: (lead.deleted || lead.status === "deleted")
       ? "deleted"
@@ -1240,12 +1123,7 @@ function stopMyLeads() {
   destroyCustomerMaps();
 }
 
-function stopDriverLeads() {
-  if (driverLeadsUnsub) driverLeadsUnsub();
-  driverLeadsUnsub = null;
-  lastDriverSig = "";
-  stopLiveGpsWatch();
-}
+
 
 // ================= ADMIN DISPATCH PORTAL =================
 function listenAdmin() {
@@ -1311,7 +1189,7 @@ function renderAdminCard(lead, { compact = false } = {}) {
     <div class="admin-lr-banner">
       <div>
         <strong>LR #${escapeHtml(lead.lr.lrNo)}</strong>
-        <span>${escapeHtml(lead.lr.lrDate || "")} · ${escapeHtml(lead.lr.paymentStatus || "To Be Billed")} · Sent to poster</span>
+        <span>${escapeHtml(lead.lr.lrDate || "")} · ${escapeHtml(lead.lr.paymentStatus || "To Be Billed")} · Sent to customer</span>
       </div>
       <div class="admin-lr-banner-actions">
         <button type="button" class="admin-action-btn" data-action="view-lr" data-id="${escapeHtml(lead.id)}">View / Print</button>
@@ -1319,16 +1197,41 @@ function renderAdminCard(lead, { compact = false } = {}) {
       </div>
     </div>` : "";
 
+  const modeLabel = formatServiceModeLabel(lead);
+  const isNonStandardRoad = Boolean(modeLabel);
+  const refLabel = lead.trackingCode ? `REF ${lead.trackingCode}` : `LOAD ${lead.loadId || lead.id}`;
+  const isDone = journey.pct >= 100 || stage.key === "reached";
+  const adminFactsHtml = isNonStandardRoad
+    ? `
+        <div><dt>Service</dt><dd>${escapeHtml(modeLabel)}</dd></div>
+        <div><dt>Cargo Specs</dt><dd>${escapeHtml(lead.cargoSummary || "—")}</dd></div>
+        <div><dt>Company</dt><dd>${escapeHtml(lead.companyName || "—")}</dd></div>
+        <div><dt>Commodity</dt><dd>${escapeHtml(lead.commodity || "—")}</dd></div>
+        <div><dt>Distance</dt><dd class="tabular-mono">${escapeHtml(kmText(lead))}</dd></div>
+        <div><dt>Est. Time</dt><dd>${escapeHtml(lead.travelTime || "—")}</dd></div>
+        <div><dt>Customer</dt><dd>${escapeHtml(lead.customerName || lead.customerEmail || "Guest")}</dd></div>
+        <div><dt>Mobile</dt><dd class="tabular-mono">${escapeHtml(lead.contactPhone || "—")}</dd></div>`
+    : `
+        <div><dt>Truck Size</dt><dd class="tabular-mono">${escapeHtml(sizeText(lead))}</dd></div>
+        <div><dt>Body Type</dt><dd>${escapeHtml(bodyText(lead))}</dd></div>
+        <div><dt>Vehicle</dt><dd>${escapeHtml(lead.vehicleName || "Any matching")}</dd></div>
+        <div><dt>Weight</dt><dd class="tabular-mono">${escapeHtml(lead.tonnage != null && lead.tonnage !== "" ? `${lead.tonnage} T` : "—")}</dd></div>
+        <div><dt>Distance</dt><dd class="tabular-mono">${escapeHtml(kmText(lead))}</dd></div>
+        <div><dt>Est. Time</dt><dd>${escapeHtml(lead.travelTime || "—")}</dd></div>
+        <div><dt>Customer</dt><dd>${escapeHtml(lead.customerName || lead.customerEmail || "Guest")}</dd></div>
+        <div><dt>Mobile</dt><dd class="tabular-mono">${escapeHtml(lead.contactPhone || "—")}</dd></div>`;
+
   return `
     <article class="admin-lead-card is-${escapeHtml(stage.key)} ${compact ? "is-inbox-card" : ""}" data-lead-id="${escapeHtml(lead.id)}">
       <header class="admin-lead-head">
         <div class="admin-lead-head-meta">
           <span class="status-tag ${escapeHtml(stage.badgeClass)}">${escapeHtml(stage.label)}</span>
+          ${modeLabel ? `<span class="meta-sep" aria-hidden="true">·</span><span class="status-tag">${escapeHtml(modeLabel)}</span>` : ""}
           ${lead.lr ? `<span class="meta-sep" aria-hidden="true">·</span><span class="status-tag is-lr-issued">LR #${escapeHtml(lead.lr.lrNo)}</span>` : ""}
           <span class="meta-sep" aria-hidden="true">·</span>
           <span class="admin-lead-time" title="${escapeHtml(stamp)}">${escapeHtml(stamp)}${rel ? ` (${escapeHtml(rel)})` : ""}</span>
         </div>
-        <span class="admin-lead-id tabular-mono">LOAD ${escapeHtml(lead.loadId || lead.id)}</span>
+        <span class="admin-lead-id tabular-mono">${escapeHtml(refLabel)}</span>
       </header>
 
       <div class="admin-lead-top-split">
@@ -1342,77 +1245,69 @@ function renderAdminCard(lead, { compact = false } = {}) {
         </div>
       </div>
 
-      <dl class="admin-lead-facts">
-        <div><dt>Truck Size</dt><dd class="tabular-mono">${escapeHtml(sizeText(lead))}</dd></div>
-        <div><dt>Body Type</dt><dd>${escapeHtml(bodyText(lead))}</dd></div>
-        <div><dt>Vehicle</dt><dd>${escapeHtml(lead.vehicleName || "Any matching")}</dd></div>
-        <div><dt>Weight</dt><dd class="tabular-mono">${escapeHtml(lead.tonnage != null && lead.tonnage !== "" ? `${lead.tonnage} T` : "—")}</dd></div>
-        <div><dt>Distance</dt><dd class="tabular-mono">${escapeHtml(kmText(lead))}</dd></div>
-        <div><dt>Est. Time</dt><dd>${escapeHtml(lead.travelTime || "—")}</dd></div>
-        <div><dt>Load Poster</dt><dd>${escapeHtml(lead.customerName || lead.customerEmail || "Guest poster")}</dd></div>
-        <div><dt>Poster Mobile</dt><dd class="tabular-mono">${escapeHtml(lead.contactPhone || "—")}</dd></div>
+      <dl class="admin-lead-facts">${adminFactsHtml}
       </dl>
 
-      <div class="admin-card-columns">
+      <div class="admin-ops-grid">
         <section class="admin-col-box admin-col-dispatch">
           <div class="admin-assign-head">
-            <strong>Driver, Vehicle &amp; DL Dispatch</strong>
-            <span class="status-tag ${hasDriver ? "is-assigned" : "is-fresh"}">${hasDriver ? escapeHtml(lead.assignedVehicleNumber || "Partner Assigned") : "Awaiting Driver"}</span>
+            <strong>Driver, Vehicle &amp; DL Assignment</strong>
+            <span class="status-tag ${hasDriver ? "is-assigned" : "is-fresh"}">${hasDriver ? escapeHtml(lead.assignedVehicleNumber || "Driver Assigned") : "Awaiting Driver"}</span>
           </div>
 
           ${hasDriver ? `
             <div class="admin-assigned-summary">
-              <div><span>Driver Name</span><strong>${escapeHtml(lead.assignedDriverName || "Verified Truck Partner")}</strong></div>
+              <div><span>Driver Name</span><strong>${escapeHtml(lead.assignedDriverName || "Assigned Driver")}</strong></div>
               <div><span>Driver Mobile</span><strong class="tabular-mono">${driverTelHref ? `<a href="${escapeHtml(driverTelHref)}">${escapeHtml(lead.assignedDriverPhone)}</a>` : escapeHtml(lead.assignedDriverEmail || "—")}</strong></div>
               <div><span>Vehicle Number</span><strong class="tabular-mono">${escapeHtml(lead.assignedVehicleNumber || "—")}</strong></div>
               <div><span>Driver DL Number</span><strong class="tabular-mono">${escapeHtml(lead.assignedDriverDlNumber || "Pending")}</strong></div>
-              <div><span>Partner Email</span><strong>${escapeHtml(lead.assignedDriverEmail || "—")}</strong></div>
-              <div><span>Freight Rate</span><strong class="tabular-mono">${lead.quoteAmount != null ? `₹${Number(lead.quoteAmount).toLocaleString("en-IN")}` : "—"}</strong></div>
+              <div><span>Driver Email</span><strong>${escapeHtml(lead.assignedDriverEmail || "—")}</strong></div>
+              <div><span>Agreed Freight</span><strong class="tabular-mono">${lead.quoteAmount != null ? `₹${Number(lead.quoteAmount).toLocaleString("en-IN")}` : "—"}</strong></div>
             </div>` : ""}
 
           <form class="admin-assign-form" data-assign-lead="${escapeHtml(lead.id)}">
-            <input type="text" name="driverContact" list="partner-suggestions" required placeholder="Driver 10-digit phone or email" value="${escapeHtml(lead.assignedDriverPhone || lead.assignedDriverEmail || "")}" aria-label="Driver phone or email" />
-            <input type="text" name="vehicleNumber" required placeholder="Vehicle No (KA01AB1234)" value="${escapeHtml(lead.assignedVehicleNumber || "")}" aria-label="Vehicle number" />
             <input type="text" name="driverName" placeholder="Driver full name" value="${escapeHtml(lead.assignedDriverName || "")}" aria-label="Driver name" />
+            <input type="text" name="driverContact" required placeholder="Driver 10-digit mobile or email" value="${escapeHtml(lead.assignedDriverPhone || lead.assignedDriverEmail || "")}" aria-label="Driver phone or email" />
+            <input type="text" name="vehicleNumber" required placeholder="Vehicle No (KA01AB1234)" value="${escapeHtml(lead.assignedVehicleNumber || "")}" aria-label="Vehicle number" />
             <input type="text" name="driverDlNumber" maxlength="40" placeholder="Driver DL No (KA01 20190012345)" value="${escapeHtml(lead.assignedDriverDlNumber || "")}" aria-label="Driver DL number" />
-            <input type="number" name="quoteAmount" min="0" step="1" placeholder="Agreed Freight ₹ (optional)" value="${lead.quoteAmount != null ? escapeHtml(String(lead.quoteAmount)) : ""}" aria-label="Agreed freight amount" />
+            <input type="number" name="quoteAmount" class="admin-assign-wide" min="0" step="1" placeholder="Agreed Freight ₹ (optional)" value="${lead.quoteAmount != null ? escapeHtml(String(lead.quoteAmount)) : ""}" aria-label="Agreed freight amount" />
             <button type="submit" class="admin-action-btn is-book admin-assign-submit">${hasDriver ? "Update driver & DL details" : "Assign driver & vehicle"}</button>
           </form>
+        </section>
 
-          <div class="admin-progress-module">
-            <div class="admin-assign-head">
-              <strong>Live Trip Bar &amp; Reached Point Update</strong>
-              <span class="tabular-mono telemetry-pct-readout">${journey.pct}%</span>
-            </div>
-            <div class="journey-bar is-futuristic" role="progressbar" aria-valuenow="${journey.pct}" aria-valuemin="0" aria-valuemax="100">
-              <div class="journey-bar-fill" style="width:${journey.pct}%"></div>
-              <span class="journey-truck-dot" style="left:${Math.min(97, Math.max(3, journey.pct))}%" aria-hidden="true">🚚</span>
-            </div>
-            <p class="admin-live-gps-addr">
-              <span class="live-gps-dot" aria-hidden="true"></span>
-              <span><strong>Current reached point:</strong> ${lead.driverAddress ? escapeHtml(lead.driverAddress) : "No checkpoint address entered yet"}</span>
-              ${lead.driverLocationUpdatedAtMs ? `<span class="meta-sep" aria-hidden="true">·</span><span class="admin-lead-time">${escapeHtml(formatRelative(lead.driverLocationUpdatedAtMs))}</span>` : ""}
-            </p>
-            <form class="admin-progress-form" data-progress-lead="${escapeHtml(lead.id)}">
-              <div class="admin-pct-row">
-                <input type="range" name="progressSlider" min="0" max="100" step="1" value="${journey.pct}" aria-label="Trip completion percentage slider" />
-                <div class="admin-pct-input-wrap">
-                  <input type="number" name="progressPct" min="0" max="100" step="1" value="${journey.pct}" required aria-label="Trip completion percentage" />
-                  <span>%</span>
-                </div>
+        <section class="admin-col-box admin-progress-module">
+          <div class="admin-assign-head">
+            <strong>Live Tracking &amp; Reached Point</strong>
+            <span class="tabular-mono telemetry-pct-readout">${journey.pct}%</span>
+          </div>
+          <div class="pf-hbar" role="progressbar" aria-valuenow="${journey.pct}" aria-valuemin="0" aria-valuemax="100">
+            <div class="pf-hbar-fill ${isDone ? "is-done" : ""}" style="width:${journey.pct}%"></div>
+          </div>
+          <p class="admin-live-gps-addr">
+            <strong>Reached point:</strong> ${lead.driverAddress ? escapeHtml(lead.driverAddress) : "No checkpoint address entered yet"}${lead.driverLocationUpdatedAtMs ? ` · <span class="admin-lead-time">${escapeHtml(formatRelative(lead.driverLocationUpdatedAtMs))}</span>` : ""}
+          </p>
+          <form class="admin-progress-form" data-progress-lead="${escapeHtml(lead.id)}">
+            <div class="admin-pct-row">
+              <input type="range" name="progressSlider" min="0" max="100" step="1" value="${journey.pct}" aria-label="Trip completion percentage slider" />
+              <div class="admin-pct-input-wrap">
+                <input type="number" name="progressPct" min="0" max="100" step="1" value="${journey.pct}" required aria-label="Trip completion percentage" />
+                <span>%</span>
               </div>
-              <div class="admin-pct-presets">
-                <button type="button" class="pct-preset-btn" data-pct-preset="15">15% Loaded</button>
-                <button type="button" class="pct-preset-btn" data-pct-preset="35">35%</button>
-                <button type="button" class="pct-preset-btn" data-pct-preset="50">50% Halfway</button>
-                <button type="button" class="pct-preset-btn" data-pct-preset="75">75%</button>
-                <button type="button" class="pct-preset-btn" data-pct-preset="90">90% Near</button>
-                <button type="button" class="pct-preset-btn" data-pct-preset="100">100% Reached</button>
-              </div>
-              <input type="text" name="reachedAddress" maxlength="320" required placeholder="Enter vehicle current reached point address (e.g. Kurnool Toll Plaza, NH 44)" value="${escapeHtml(lead.driverAddress || "")}" aria-label="Current reached point address" />
-              <button type="submit" class="admin-action-btn is-call admin-assign-submit">Update percentage &amp; reached address</button>
-            </form>
-            ${checkpoints.length ? `
+            </div>
+            <div class="admin-pct-presets">
+              <button type="button" class="pct-preset-btn" data-pct-preset="15">15% Loaded</button>
+              <button type="button" class="pct-preset-btn" data-pct-preset="35">35%</button>
+              <button type="button" class="pct-preset-btn" data-pct-preset="50">50% Halfway</button>
+              <button type="button" class="pct-preset-btn" data-pct-preset="75">75%</button>
+              <button type="button" class="pct-preset-btn" data-pct-preset="90">90% Near</button>
+              <button type="button" class="pct-preset-btn" data-pct-preset="100">100% Reached</button>
+            </div>
+            <input type="text" name="reachedAddress" maxlength="320" required placeholder="Current reached point address (e.g. Kurnool Toll Plaza, NH 44)" value="${escapeHtml(lead.driverAddress || "")}" aria-label="Current reached point address" />
+            <button type="submit" class="admin-action-btn is-call admin-assign-submit">Update progress &amp; reached address</button>
+          </form>
+          ${checkpoints.length ? `
+            <details class="cust-drawer">
+              <summary>Recent checkpoints (${checkpoints.length})</summary>
               <ul class="checkpoint-mini-log">
                 ${checkpoints.map((cp) => `
                   <li>
@@ -1420,28 +1315,28 @@ function renderAdminCard(lead, { compact = false } = {}) {
                     <span>${escapeHtml(cp.address || "Checkpoint updated")}</span>
                     <time>${escapeHtml(formatRelative(cp.updatedAtMs) || formatStamp(cp.updatedAtMs))}</time>
                   </li>`).join("")}
-              </ul>` : ""}
-          </div>
-
-          ${feedback?.text ? `<p class="form-message ${escapeHtml(feedback.type)} admin-inline-msg">${escapeHtml(feedback.text)}</p>` : ""}
-          ${lrBannerHtml}
+              </ul>
+            </details>` : ""}
         </section>
+      </div>
 
-        <section class="admin-col-box admin-col-workflow">
-          <div class="admin-assign-head">
-            <strong>Lead Status, LR &amp; Dispatch Notes</strong>
-          </div>
-          <div class="admin-lead-actions">
-            ${status !== "booked" ? `<button type="button" class="admin-action-btn is-book" data-action="book" data-id="${escapeHtml(lead.id)}">Mark booked</button>` : `<span class="admin-booked-tag">Booked</span>`}
-            ${status !== "follow_up" && status !== "booked" ? `<button type="button" class="admin-action-btn is-followup" data-action="follow_up" data-id="${escapeHtml(lead.id)}">Follow up</button>` : ""}
-            <button type="button" class="admin-action-btn is-lr" data-action="open-lr" data-id="${escapeHtml(lead.id)}">${lead.lr ? "Edit LR" : "Generate & Send LR"}</button>
-            ${hasDriver && stage.key !== "reached" ? `<button type="button" class="admin-action-btn" data-action="mark-delivered" data-id="${escapeHtml(lead.id)}">Mark delivered (100%)</button>` : ""}
-            ${confirmingDelete
-              ? `<button type="button" class="admin-action-btn is-danger" data-action="delete-confirm" data-id="${escapeHtml(lead.id)}">Confirm delete</button>
-                 <button type="button" class="admin-action-btn" data-action="delete-cancel" data-id="${escapeHtml(lead.id)}">Cancel</button>`
-              : `<button type="button" class="admin-action-btn is-delete" data-action="delete-ask" data-id="${escapeHtml(lead.id)}">Delete</button>`}
-          </div>
+      ${feedback?.text ? `<p class="form-message ${escapeHtml(feedback.type)} admin-inline-msg">${escapeHtml(feedback.text)}</p>` : ""}
+      ${lrBannerHtml}
 
+      <footer class="admin-card-footer">
+        <div class="admin-lead-actions">
+          ${status !== "booked" ? `<button type="button" class="admin-action-btn is-book" data-action="book" data-id="${escapeHtml(lead.id)}">Mark booked</button>` : `<span class="admin-booked-tag">Booked</span>`}
+          ${status !== "follow_up" && status !== "booked" ? `<button type="button" class="admin-action-btn is-followup" data-action="follow_up" data-id="${escapeHtml(lead.id)}">Follow up</button>` : ""}
+          <button type="button" class="admin-action-btn is-lr" data-action="open-lr" data-id="${escapeHtml(lead.id)}">${lead.lr ? "Edit LR" : "Generate & Send LR"}</button>
+          ${hasDriver && stage.key !== "reached" ? `<button type="button" class="admin-action-btn" data-action="mark-delivered" data-id="${escapeHtml(lead.id)}">Mark delivered (100%)</button>` : ""}
+          ${confirmingDelete
+            ? `<button type="button" class="admin-action-btn is-danger" data-action="delete-confirm" data-id="${escapeHtml(lead.id)}">Confirm delete</button>
+               <button type="button" class="admin-action-btn" data-action="delete-cancel" data-id="${escapeHtml(lead.id)}">Cancel</button>`
+            : `<button type="button" class="admin-action-btn is-delete" data-action="delete-ask" data-id="${escapeHtml(lead.id)}">Delete</button>`}
+        </div>
+
+        <details class="admin-notes-drawer">
+          <summary>Internal notes (${notes.length})</summary>
           <div class="admin-lead-notes">
             ${notesHtml}
             <form class="admin-note-form" data-lead-id="${escapeHtml(lead.id)}">
@@ -1449,9 +1344,14 @@ function renderAdminCard(lead, { compact = false } = {}) {
               <button type="submit" class="admin-action-btn">Save note</button>
             </form>
           </div>
-        </section>
-      </div>
+        </details>
+      </footer>
     </article>`;
+}
+
+function matchesAdminMode(trip) {
+  if (adminModeFilter === "all") return true;
+  return String(trip.serviceMode || "road").toLowerCase() === adminModeFilter;
 }
 
 function renderAdminFleetSection(mergedList, board) {
@@ -1460,11 +1360,12 @@ function renderAdminFleetSection(mergedList, board) {
       const k = getTripLifecycle(t).key;
       return k === "assigned" || k === "in_transit" || k === "reached";
     })
+    .filter(matchesAdminMode)
     .filter((t) => matchesSearch(t, adminSearch))
     .sort((a, b) => postedMs(b) - postedMs(a));
 
   if (!activeFleet.length) {
-    board.innerHTML = `<p class="empty-note">No dispatched trucks or active trips match this view yet.</p>`;
+    board.innerHTML = `<p class="empty-note">No dispatched shipments or active trips match this view yet.</p>`;
     return;
   }
 
@@ -1473,6 +1374,7 @@ function renderAdminFleetSection(mergedList, board) {
       ${activeFleet.map((t) => {
         const j = computeJourneyProgress(t);
         const s = getTripLifecycle(t, j);
+        const isDone = j.pct >= 100 || s.key === "reached";
         const drvTel = phoneLink(t.assignedDriverPhone);
         const custTel = phoneLink(t.contactPhone);
         return `
@@ -1488,25 +1390,22 @@ function renderAdminFleetSection(mergedList, board) {
             </header>
 
             <div class="fleet-meta-grid">
-              <div><span>Driver Name</span><strong>${escapeHtml(t.assignedDriverName || "Verified Truck Partner")}</strong></div>
+              <div><span>Driver Name</span><strong>${escapeHtml(t.assignedDriverName || "Assigned Driver")}</strong></div>
               <div><span>Driver Mobile</span><strong class="tabular-mono">${drvTel ? `<a href="${escapeHtml(drvTel)}">${escapeHtml(t.assignedDriverPhone)}</a>` : escapeHtml(t.assignedDriverEmail || "—")}</strong></div>
               <div><span>Driver DL No.</span><strong class="tabular-mono">${escapeHtml(t.assignedDriverDlNumber || "Pending")}</strong></div>
               <div><span>Customer Mobile</span><strong class="tabular-mono">${custTel ? `<a href="${escapeHtml(custTel)}">${escapeHtml(t.contactPhone)}</a>` : "—"}</strong></div>
             </div>
 
-            <div class="journey-tracker">
-              <div class="journey-tracker-head">
-                <span class="journey-status-pill is-${escapeHtml(j.phase)}">${escapeHtml(j.statusLabel)}</span>
+            <div class="fleet-track-wrap">
+              <div class="admin-assign-head">
+                <span class="fleet-track-status">${escapeHtml(j.statusLabel)}</span>
                 <strong class="tabular-mono telemetry-pct-readout">${j.pct}% completed</strong>
               </div>
-              <div class="journey-bar is-futuristic">
-                <div class="journey-bar-fill" style="width:${j.pct}%"></div>
-                <span class="journey-truck-dot" style="left:${Math.min(97, Math.max(3, j.pct))}%" aria-hidden="true">🚚</span>
+              <div class="pf-hbar" role="progressbar" aria-valuenow="${j.pct}" aria-valuemin="0" aria-valuemax="100">
+                <div class="pf-hbar-fill ${isDone ? "is-done" : ""}" style="width:${j.pct}%"></div>
               </div>
-              <p class="cust-mappls-addr">
-                <span class="live-gps-dot" aria-hidden="true"></span>
-                <span>${t.driverAddress ? escapeHtml(t.driverAddress) : "Awaiting reached point update"}</span>
-                ${t.driverLocationUpdatedAtMs ? `<span class="meta-sep" aria-hidden="true">·</span><em>${escapeHtml(formatRelative(t.driverLocationUpdatedAtMs))}</em>` : ""}
+              <p class="admin-live-gps-addr">
+                ${t.driverAddress ? escapeHtml(t.driverAddress) : "Awaiting reached point update"}${t.driverLocationUpdatedAtMs ? ` · <span class="admin-lead-time">${escapeHtml(formatRelative(t.driverLocationUpdatedAtMs))}</span>` : ""}
               </p>
             </div>
 
@@ -1532,61 +1431,14 @@ function renderAdminFleetSection(mergedList, board) {
     </div>`;
 }
 
-function renderAdminPartnersSection(mergedList, board) {
-  const list = registeredPartners.filter((p) => {
-    if (!adminSearch.trim()) return true;
-    const q = adminSearch.trim().toLowerCase();
-    return [p.name, p.phone, p.email, p.vehicleNumber].filter(Boolean).join(" ").toLowerCase().includes(q);
-  });
-
-  if (!list.length) {
-    board.innerHTML = `<p class="empty-note">No Verified Truck Partners registered yet. Drivers can register on the login page under Verified Truck Partner.</p>`;
-    return;
-  }
-
-  board.innerHTML = `
-    <div class="partner-dir-grid">
-      ${list.map((p) => {
-        const assignedTrips = mergedList.filter((t) => (
-          (p.uid && t.assignedDriverUid === p.uid)
-          || (p.email && cleanEmail(t.assignedDriverEmail) === cleanEmail(p.email))
-          || (p.phone && digits(t.assignedDriverPhone) === digits(p.phone))
-        ));
-        const activeCount = assignedTrips.filter((t) => getTripLifecycle(t).key !== "reached").length;
-        const doneCount = assignedTrips.filter((t) => getTripLifecycle(t).key === "reached").length;
-        const tel = phoneLink(p.phone);
-        const wa = whatsappDirectLink(p.phone, `Hello ${p.name || ""}, Verified Trucks Dispatch contacting you regarding available loads.`);
-        return `
-          <article class="partner-dir-card">
-            <header>
-              <div>
-                <span class="status-tag is-booked">Verified Truck Partner</span>
-                <h3>${escapeHtml(p.name || "Driver")}</h3>
-              </div>
-              <span class="fleet-veh-tag tabular-mono">${escapeHtml(p.vehicleNumber || "No vehicle saved")}</span>
-            </header>
-            <dl class="partner-dir-facts">
-              <div><dt>Mobile</dt><dd class="tabular-mono">${escapeHtml(p.phone || "—")}</dd></div>
-              <div><dt>Email ID</dt><dd>${escapeHtml(p.email || "—")}</dd></div>
-              <div><dt>Active Trips</dt><dd class="tabular-mono">${activeCount}</dd></div>
-              <div><dt>Completed</dt><dd class="tabular-mono">${doneCount}</dd></div>
-            </dl>
-            <div class="fleet-card-actions">
-              ${tel ? `<a class="admin-action-btn is-call" href="${escapeHtml(tel)}">Call partner</a>` : ""}
-              ${wa ? `<a class="admin-action-btn is-wa" href="${escapeHtml(wa)}" target="_blank" rel="noopener noreferrer">WhatsApp</a>` : ""}
-            </div>
-          </article>`;
-      }).join("")}
-    </div>`;
-}
-
 function renderAdminLrsSection(mergedList, board) {
   const lrTrips = mergedList
     .filter((t) => Boolean(t.lr))
+    .filter(matchesAdminMode)
     .filter((t) => matchesSearch(t, adminSearch))
     .sort((a, b) => postedMs(b) - postedMs(a));
   if (!lrTrips.length) {
-    board.innerHTML = `<p class="empty-note">No Lorry Receipts generated yet. Open any booked lead under All Leads &amp; Dispatch and click Generate &amp; Send LR.</p>`;
+    board.innerHTML = `<p class="empty-note">No Lorry Receipts generated yet. Open any booked lead under Dispatch and click Generate &amp; Send LR.</p>`;
     return;
   }
 
@@ -1647,10 +1499,12 @@ function renderAdminView(force = false) {
   const board = document.getElementById("admin-board");
   if (!board) return;
 
-  const mergedList = allLeads
+  const mergedList = combinedRawLeads(allLeads)
     .map(mergeTripRecord)
     .sort((a, b) => postedMs(b) - postedMs(a));
   const freshNotifs = mergedList.filter(isFreshLead);
+
+  if (adminSection === "partners") adminSection = "dispatch";
 
   const enriched = mergedList.map((t) => ({ trip: t, life: getTripLifecycle(t) }));
   const counts = {
@@ -1663,13 +1517,13 @@ function renderAdminView(force = false) {
     in_transit: enriched.filter((x) => x.life.key === "in_transit").length,
     reached: enriched.filter((x) => x.life.key === "reached").length,
     lr: enriched.filter((x) => Boolean(x.trip.lr)).length,
-    partners: registeredPartners.length,
     fleet: enriched.filter((x) => ["assigned", "in_transit", "reached"].includes(x.life.key)).length,
   };
 
   const sig = JSON.stringify([
     adminSection,
     adminFilter,
+    adminModeFilter,
     adminSearch,
     counts,
     Array.from(confirmDeleteIds),
@@ -1688,7 +1542,7 @@ function renderAdminView(force = false) {
   if (kpiGrid) {
     kpiGrid.innerHTML = `
       <button type="button" class="kpi-card ${freshNotifs.length ? "is-alert" : ""}" data-kpi-jump="inbox">
-        <span>Fresh Lead Alerts</span>
+        <span>Fresh Alerts</span>
         <strong>${freshNotifs.length}</strong>
         <small>${counts.searching} awaiting quote</small>
       </button>
@@ -1700,26 +1554,25 @@ function renderAdminView(force = false) {
       <button type="button" class="kpi-card" data-kpi-jump="assigned">
         <span>Booked &amp; Assigned</span>
         <strong>${counts.booked + counts.assigned}</strong>
-        <small>${counts.assigned} with partner</small>
+        <small>${counts.assigned} assigned</small>
       </button>
       <button type="button" class="kpi-card" data-kpi-jump="fleet">
-        <span>Live In Transit</span>
+        <span>In Transit</span>
         <strong>${counts.in_transit}</strong>
         <small>${counts.reached} delivered</small>
       </button>
       <button type="button" class="kpi-card" data-kpi-jump="lrs">
         <span>LRs Issued</span>
         <strong>${counts.lr}</strong>
-        <small>${counts.partners} truck partners</small>
+        <small>${counts.all} total leads</small>
       </button>`;
   }
 
   if (sectionTabs) {
     const sections = [
-      ["dispatch", `All Leads & Dispatch (${counts.all})`],
+      ["dispatch", `Dispatch (${counts.all})`],
       ["inbox", `Fresh Alerts (${freshNotifs.length})`],
-      ["fleet", `Live Fleet (${counts.fleet})`],
-      ["partners", `Verified Partners (${counts.partners})`],
+      ["fleet", `Live Tracking (${counts.fleet})`],
       ["lrs", `Lorry Receipts (${counts.lr})`],
     ];
     sectionTabs.innerHTML = sections.map(([key, label]) => (
@@ -1727,14 +1580,12 @@ function renderAdminView(force = false) {
     )).join("");
   }
 
-  // Fresh alerts strip only shows cleanly on Inbox (or compact single-line notice on other tabs so cards aren't duplicated!)
   if (notifBox) {
     if (adminSection === "inbox") {
       if (freshNotifs.length) {
         notifBox.hidden = false;
         notifBox.innerHTML = `
           <div class="admin-notif-head">
-            <span class="admin-notif-dot" aria-hidden="true"></span>
             <h3>Fresh lead alerts (${freshNotifs.length})</h3>
           </div>`;
       } else {
@@ -1746,7 +1597,6 @@ function renderAdminView(force = false) {
       notifBox.innerHTML = `
         <div class="admin-fresh-banner">
           <div>
-            <span class="admin-notif-dot" aria-hidden="true"></span>
             <strong>${freshNotifs.length} fresh lead${freshNotifs.length > 1 ? "s" : ""} received</strong>
             <span>Review in Fresh Alerts or assign directly below.</span>
           </div>
@@ -1781,19 +1631,17 @@ function renderAdminView(force = false) {
     renderAdminFleetSection(mergedList, board);
     return;
   }
-  if (adminSection === "partners") {
-    renderAdminPartnersSection(mergedList, board);
-    return;
-  }
   if (adminSection === "lrs") {
     renderAdminLrsSection(mergedList, board);
     return;
   }
 
   if (adminSection === "inbox") {
-    const visibleInbox = freshNotifs.filter((t) => matchesSearch(t, adminSearch));
+    const visibleInbox = freshNotifs
+      .filter(matchesAdminMode)
+      .filter((t) => matchesSearch(t, adminSearch));
     if (!visibleInbox.length) {
-      board.innerHTML = `<p class="empty-note">All caught up — no unread fresh lead alerts right now.</p>`;
+      board.innerHTML = `<p class="empty-note">All caught up — no unread fresh lead alerts match this view right now.</p>`;
       return;
     }
     board.innerHTML = `<div class="admin-cards-grid">${visibleInbox.map((lead) => renderAdminCard(lead, { compact: true })).join("")}</div>`;
@@ -1807,6 +1655,7 @@ function renderAdminView(force = false) {
       return life.key === adminFilter;
     })
     .map((x) => x.trip)
+    .filter(matchesAdminMode)
     .filter((t) => matchesSearch(t, adminSearch));
 
   if (!visible.length) {
@@ -1822,25 +1671,13 @@ document.getElementById("admin-search")?.addEventListener("input", (e) => {
   renderAdminView(true);
 });
 
-async function resolvePartnerByContact(contactRaw) {
-  const qEmail = cleanEmail(contactRaw);
-  const qPhone = digits(contactRaw);
-  const localMatch = registeredPartners.find((p) => (
-    (qEmail && cleanEmail(p.email) === qEmail) || (qPhone.length === 10 && digits(p.phone) === qPhone)
-  ));
-  if (localMatch) return localMatch;
-  try {
-    const res = await fetch(`/api/profiles/lookup?q=${encodeURIComponent(contactRaw)}`);
-    if (res.ok) {
-      const data = await res.json();
-      if (data.profile) return data.profile;
-    }
-  } catch { /* ignore */ }
-  return null;
-}
+document.getElementById("admin-mode-filter")?.addEventListener("change", (e) => {
+  adminModeFilter = e.target.value || "all";
+  renderAdminView(true);
+});
 
 async function handleAdminAction(action, id) {
-  const raw = allLeads.find((l) => l.id === id);
+  const raw = findRawLeadById(id);
   if (!raw) return;
   const lead = mergeTripRecord(raw);
 
@@ -1939,26 +1776,22 @@ async function handleAdminAction(action, id) {
   }
 }
 
+function syncAdminProgressPreview(formEl, pct) {
+  const barWrap = formEl?.closest(".admin-progress-module, .fleet-card");
+  if (!barWrap) return;
+  const readout = barWrap.querySelector(".telemetry-pct-readout");
+  if (readout) readout.textContent = barWrap.classList.contains("fleet-card") ? `${pct}% completed` : `${pct}%`;
+  const fill = barWrap.querySelector(".pf-hbar-fill");
+  if (fill) {
+    fill.style.width = `${pct}%`;
+    fill.classList.toggle("is-done", pct >= 100);
+  }
+  const bar = barWrap.querySelector('[role="progressbar"]');
+  if (bar) bar.setAttribute("aria-valuenow", String(pct));
+}
+
 document.getElementById("admin-panel")?.addEventListener("input", (e) => {
   const input = e.target;
-  if (input.name === "driverContact") {
-    const formEl = input.closest(".admin-assign-form");
-    if (!formEl) return;
-    const val = input.value.trim();
-    const matched = registeredPartners.find((p) => (
-      (cleanEmail(val) && cleanEmail(p.email) === cleanEmail(val))
-      || (digits(val).length === 10 && digits(p.phone) === digits(val))
-    ));
-    if (matched) {
-      const vInput = formEl.querySelector('input[name="vehicleNumber"]');
-      const nInput = formEl.querySelector('input[name="driverName"]');
-      const dlInput = formEl.querySelector('input[name="driverDlNumber"]');
-      if (vInput && matched.vehicleNumber && !vInput.value.trim()) vInput.value = matched.vehicleNumber;
-      if (nInput && matched.name && !nInput.value.trim()) nInput.value = matched.name;
-      if (dlInput && matched.dlNumber && !dlInput.value.trim()) dlInput.value = matched.dlNumber;
-    }
-    return;
-  }
   if (input.name === "progressSlider" || input.name === "progressPct") {
     const formEl = input.closest(".admin-progress-form");
     if (!formEl) return;
@@ -1967,9 +1800,7 @@ document.getElementById("admin-panel")?.addEventListener("input", (e) => {
     const num = formEl.querySelector('input[name="progressPct"]');
     if (slider && input !== slider) slider.value = String(clamped);
     if (num && input !== num) num.value = String(clamped);
-    const barWrap = formEl.closest(".admin-progress-module, .fleet-card");
-    const readout = barWrap?.querySelector(".telemetry-pct-readout");
-    if (readout) readout.textContent = barWrap.classList.contains("fleet-card") ? `${clamped}% completed` : `${clamped}%`;
+    syncAdminProgressPreview(formEl, clamped);
   }
 });
 
@@ -1983,8 +1814,7 @@ document.getElementById("admin-panel")?.addEventListener("click", async (e) => {
       const num = formEl.querySelector('input[name="progressPct"]');
       if (slider) slider.value = String(pct);
       if (num) num.value = String(pct);
-      const readout = formEl.closest(".admin-progress-module")?.querySelector(".telemetry-pct-readout");
-      if (readout) readout.textContent = `${pct}%`;
+      syncAdminProgressPreview(formEl, pct);
     }
     return;
   }
@@ -1993,7 +1823,7 @@ document.getElementById("admin-panel")?.addEventListener("click", async (e) => {
     const target = kpiBtn.dataset.kpiJump;
     if (target === "inbox" || target === "fleet" || target === "lrs") {
       adminSection = target;
-    } else if (target === "follow_up" || target === "assigned") {
+    } else if (target === "all" || target === "follow_up" || target === "assigned") {
       adminSection = "dispatch";
       adminFilter = target;
     }
@@ -2033,7 +1863,7 @@ document.getElementById("admin-panel")?.addEventListener("submit", async (e) => 
   if (progressForm) {
     e.preventDefault();
     const id = progressForm.dataset.progressLead;
-    const raw = allLeads.find((l) => l.id === id);
+    const raw = findRawLeadById(id);
     if (!raw) return;
     const lead = mergeTripRecord(raw);
     const pctVal = Math.max(0, Math.min(100, Math.round(Number(progressForm.querySelector('input[name="progressPct"]')?.value || 0))));
@@ -2075,15 +1905,24 @@ document.getElementById("admin-panel")?.addEventListener("submit", async (e) => 
 
     if (btn) btn.disabled = true;
     try {
-      await updateDoc(doc(db, "leads", id), {
-        ...trackPayload,
-        updatedAt: serverTimestamp(),
-      });
-      await fetch(`/api/tracking/${encodeURIComponent(id)}`, {
+      let fsSaved = false;
+      try {
+        await updateDoc(doc(db, "leads", id), {
+          ...trackPayload,
+          updatedAt: serverTimestamp(),
+        });
+        fsSaved = true;
+      } catch {
+        fsSaved = false;
+      }
+      const trackRes = await fetch(`/api/tracking/${encodeURIComponent(id)}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...trackPayload, source: "admin" }),
       });
+      if (!fsSaved && !trackRes.ok) {
+        throw new Error("Could not save tracking update.");
+      }
       adminFeedbackMap.set(id, { text: `Updated ${pctVal}% · ${reachedAddress}`, type: "success" });
       await fetchServerState();
       renderAdminView(true);
@@ -2100,7 +1939,7 @@ document.getElementById("admin-panel")?.addEventListener("submit", async (e) => 
   if (assignForm) {
     e.preventDefault();
     const id = assignForm.dataset.assignLead;
-    const raw = allLeads.find((l) => l.id === id);
+    const raw = findRawLeadById(id);
     if (!raw) return;
     const lead = mergeTripRecord(raw);
     const contactInput = assignForm.querySelector('input[name="driverContact"]').value.trim();
@@ -2127,12 +1966,15 @@ document.getElementById("admin-panel")?.addEventListener("submit", async (e) => 
 
     if (btn) btn.disabled = true;
     try {
-      const matched = await resolvePartnerByContact(contactInput);
-      const assignedDriverEmail = isEmail ? contactInput.toLowerCase() : cleanEmail(matched?.email || "");
-      const assignedDriverPhone = isPhone ? contactDigits : digits(matched?.phone || "");
-      const assignedDriverName = enteredName || matched?.name || "Verified Truck Partner";
-      const assignedDriverDlNumber = enteredDl || String(matched?.dlNumber || lead.assignedDriverDlNumber || "").toUpperCase();
-      const assignedDriverUid = matched?.uid || "";
+      const assignedDriverEmail = isEmail
+        ? contactInput.toLowerCase()
+        : (digits(lead.assignedDriverPhone) === contactDigits ? cleanEmail(lead.assignedDriverEmail || "") : "");
+      const assignedDriverPhone = isPhone
+        ? contactDigits
+        : (cleanEmail(lead.assignedDriverEmail) === contactInput.toLowerCase() ? digits(lead.assignedDriverPhone || "") : "");
+      const assignedDriverName = enteredName || "Assigned Driver";
+      const assignedDriverDlNumber = enteredDl || String(lead.assignedDriverDlNumber || "").toUpperCase();
+      const assignedDriverUid = "";
       const quoteAmount = quoteRaw ? Number(quoteRaw) : null;
 
       const assignPayload = {
@@ -2149,7 +1991,7 @@ document.getElementById("admin-panel")?.addEventListener("submit", async (e) => 
         updatedAt: serverTimestamp(),
       };
 
-      await updateDoc(doc(db, "leads", id), assignPayload);
+      await updateDoc(doc(db, "leads", id), assignPayload).catch(() => {});
       if (lead.loadId) {
         await updateDoc(doc(db, "loads", lead.loadId), {
           booked: true,
@@ -2171,6 +2013,9 @@ document.getElementById("admin-panel")?.addEventListener("submit", async (e) => 
         body: JSON.stringify({
           ...assignPayload,
           loadId: lead.loadId || "",
+          serviceMode: lead.serviceMode || "road",
+          subService: lead.subService || "",
+          trackingCode: lead.trackingCode || "",
           loadingLocation: lead.loadingLocation,
           unloadingLocation: lead.unloadingLocation,
           pickupAddress: lead.pickupAddress,
@@ -2258,7 +2103,7 @@ function myCustomerTrips() {
   const email = cleanEmail(currentUser?.email || profile?.email);
 
   const byId = new Map();
-  myRawLeads.forEach((l) => {
+  combinedRawLeads(myRawLeads).forEach((l) => {
     const merged = mergeTripRecord(l);
     if (leadStatus(merged) !== "deleted") byId.set(merged.id, merged);
   });
@@ -2334,15 +2179,9 @@ function syncCustomerTripMaps(trips) {
       }).addTo(entry.layer);
     }
     if (Number.isFinite(drvLat) && Number.isFinite(drvLng)) {
-      const truckIcon = window.L.divIcon({
-        className: "vt-live-truck-pin",
-        html: `<span class="vt-truck-badge">🚚</span>`,
-        iconSize: [28, 28],
-        iconAnchor: [14, 14],
-      });
-      window.L.marker([drvLat, drvLng], { icon: truckIcon })
-        .bindTooltip(trip.driverShortPlace || "Driver live location")
-        .addTo(entry.layer);
+      window.L.circleMarker([drvLat, drvLng], {
+        radius: 8, color: "#0b1f3a", fillColor: "#0284c7", fillOpacity: 1, weight: 2.5,
+      }).bindTooltip(trip.driverShortPlace || "Current vehicle location").addTo(entry.layer);
     }
 
     if (pts.length >= 2) entry.map.fitBounds(pts, { padding: [26, 26], maxZoom: 13 });
@@ -2358,28 +2197,35 @@ function syncCustomerTripMaps(trips) {
   });
 }
 
-function renderCycleSteps(trip, journey) {
-  const hasDriver = Boolean(trip.assignedVehicleNumber || trip.assignedDriverPhone || trip.assignedDriverEmail);
+function renderVerticalSteps(trip, journey) {
+  const hasDriver = Boolean(trip.assignedVehicleNumber || trip.assignedDriverPhone || trip.assignedDriverEmail || trip.assignedDriverDlNumber);
   const inTransit = journey.pct >= 12 || journey.phase === "pickup" || journey.phase === "in_transit";
   const reached = journey.phase === "reached" || journey.pct >= 100;
-  const hasLr = Boolean(trip.lr);
+  const pct = Math.max(0, Math.min(100, Number(journey.pct || 0)));
 
   const steps = [
-    ["Posted", true],
-    ["Accepted", trip.booked || hasDriver],
-    ["Driver Assigned", hasDriver],
-    ["Live Transit", inTransit || reached],
-    ["Reached", reached],
-    ["LR Issued", hasLr],
+    ["Posted", true, false],
+    ["Booked", Boolean(trip.booked || hasDriver), false],
+    ["Assigned", hasDriver, false],
+    ["In Transit", inTransit || reached, false],
+    ["Reached", reached, true],
   ];
+
   return `
-    <ol class="cycle-stepper" aria-label="Trip cycle progress">
-      ${steps.map(([label, done]) => `
-        <li class="${done ? "is-done" : ""}">
-          <span class="cycle-dot" aria-hidden="true"></span>
-          <span>${escapeHtml(label)}</span>
-        </li>`).join("")}
-    </ol>`;
+    <div class="cust-vsteps-wrap">
+      <div class="cust-vrail" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Trip completion ${pct}%">
+        <div class="cust-vrail-fill ${reached ? "is-done" : ""}" style="height:${pct}%"></div>
+      </div>
+      <ol class="cust-vsteps" aria-label="Shipment milestones">
+        ${steps.map(([label, done, isFinal]) => `
+          <li class="${done ? "is-done" : ""} ${done && isFinal ? "is-reached-done" : ""}">
+            <span class="cust-vsteps-left">
+              <span class="vdot" aria-hidden="true"></span>
+              <span>${escapeHtml(label)}</span>
+            </span>
+          </li>`).join("")}
+      </ol>
+    </div>`;
 }
 
 function renderCustomerView(force = false) {
@@ -2410,7 +2256,7 @@ function renderCustomerView(force = false) {
 
   if (statsBox) {
     statsBox.innerHTML = `
-      <button type="button" class="kpi-card" data-customer-filter="all"><span>Total Loads</span><strong class="tabular-mono">${trips.length}</strong><small>Posted requirements</small></button>
+      <button type="button" class="kpi-card" data-customer-filter="all"><span>Total Shipments</span><strong class="tabular-mono">${trips.length}</strong><small>All submitted requests</small></button>
       <button type="button" class="kpi-card" data-customer-filter="accepted"><span>Active &amp; Assigned</span><strong class="tabular-mono">${acceptedTrips.length}</strong><small>${trackedTrips.length} with live updates</small></button>
       <button type="button" class="kpi-card" data-customer-filter="searching"><span>Pending Quote</span><strong class="tabular-mono">${pendingTrips.length}</strong><small>Dispatch reviewing</small></button>
       <button type="button" class="kpi-card" data-customer-filter="lr"><span>Lorry Receipts</span><strong class="tabular-mono">${lrTrips.length}</strong><small>Ready to print</small></button>`;
@@ -2418,7 +2264,7 @@ function renderCustomerView(force = false) {
 
   if (tabsBox) {
     const tabs = [
-      ["all", `All loads (${trips.length})`],
+      ["all", `All shipments (${trips.length})`],
       ["accepted", `Driver & tracking (${acceptedTrips.length})`],
       ["searching", `Pending quote (${pendingTrips.length})`],
       ["lr", `LRs ready (${lrTrips.length})`],
@@ -2439,7 +2285,7 @@ function renderCustomerView(force = false) {
 
   if (!visible.length) {
     destroyCustomerMaps();
-    list.innerHTML = `<p class="empty-note">No posted loads match this view yet. Book a truck from the home page to track assigned drivers, vehicle telemetry, reached addresses, and Lorry Receipts here.</p>`;
+    list.innerHTML = `<div class="empty-note">No shipments match this view yet. Request a free quote to track assigned drivers, live progress, reached addresses, and Lorry Receipts here.<div><a href="/#quote" class="pf-btn-primary">Get a Free Quote</a></div></div>`;
     return;
   }
 
@@ -2460,18 +2306,37 @@ function renderCustomerView(force = false) {
     const ms = postedMs(trip);
     const rel = formatRelative(ms);
 
+    const modeLabel = formatServiceModeLabel(trip);
+    const custRef = trip.trackingCode ? `REF ${trip.trackingCode}` : `ID ${trip.loadId || trip.id}`;
+    const custSpecsHtml = modeLabel
+      ? `
+          <div class="filled-field-box"><dt>Service Mode</dt><dd>${escapeHtml(modeLabel)}</dd></div>
+          <div class="filled-field-box"><dt>Cargo / Specs</dt><dd>${escapeHtml(trip.cargoSummary || "—")}</dd></div>
+          <div class="filled-field-box"><dt>Commodity</dt><dd>${escapeHtml(trip.commodity || "—")}</dd></div>
+          <div class="filled-field-box"><dt>Distance</dt><dd class="tabular-mono">${escapeHtml(kmText(trip))}</dd></div>
+          <div class="filled-field-box"><dt>Est. Time</dt><dd>${escapeHtml(trip.travelTime || "—")}</dd></div>
+          <div class="filled-field-box"><dt>Pickup Date</dt><dd>${escapeHtml(trip.pickupDate || "Flexible")}</dd></div>`
+      : `
+          <div class="filled-field-box"><dt>Truck Size</dt><dd class="tabular-mono">${escapeHtml(sizeText(trip))}</dd></div>
+          <div class="filled-field-box"><dt>Body Type</dt><dd>${escapeHtml(bodyText(trip))}</dd></div>
+          <div class="filled-field-box"><dt>Weight</dt><dd class="tabular-mono">${escapeHtml(trip.tonnage != null && trip.tonnage !== "" ? `${trip.tonnage} T` : "—")}</dd></div>
+          <div class="filled-field-box"><dt>Distance</dt><dd class="tabular-mono">${escapeHtml(kmText(trip))}</dd></div>
+          <div class="filled-field-box"><dt>Est. Time</dt><dd>${escapeHtml(trip.travelTime || "—")}</dd></div>
+          <div class="filled-field-box"><dt>Truck Model</dt><dd>${escapeHtml(trip.vehicleName || "Standard")}</dd></div>`;
+
     return `
       <article class="cust-trip-card ${trip.booked || hasDriver ? "is-accepted" : ""} is-${escapeHtml(stage.key)}" data-trip-id="${escapeHtml(trip.id)}">
         <header class="cust-trip-head">
           <div class="cust-head-meta">
             <span class="status-tag ${escapeHtml(stage.badgeClass)}">${escapeHtml(stage.label)}</span>
+            ${modeLabel ? `<span class="meta-sep" aria-hidden="true">·</span><span class="status-tag">${escapeHtml(modeLabel)}</span>` : ""}
             ${trip.lr ? `<span class="meta-sep" aria-hidden="true">·</span><span class="status-tag is-lr-issued">LR #${escapeHtml(trip.lr.lrNo)}</span>` : ""}
             <span class="meta-sep" aria-hidden="true">·</span>
             <span class="admin-lead-time">${escapeHtml(formatStamp(trip.createdAt || trip.createdAtMs))}${rel ? ` (${escapeHtml(rel)})` : ""}</span>
           </div>
           <div class="cust-head-right">
             ${trip.quoteAmount != null ? `<span class="cust-quote-chip tabular-mono">Freight ₹${Number(trip.quoteAmount).toLocaleString("en-IN")}</span>` : ""}
-            <span class="admin-lead-id tabular-mono">ID ${escapeHtml(trip.loadId || trip.id)}</span>
+            <span class="admin-lead-id tabular-mono">${escapeHtml(custRef)}</span>
           </div>
         </header>
 
@@ -2480,98 +2345,80 @@ function renderCustomerView(force = false) {
           ${(fullPickup || fullDrop) ? `<p class="admin-lead-addrs">${escapeHtml(fullPickup || trip.loadingLocation || "—")} → ${escapeHtml(fullDrop || trip.unloadingLocation || "—")}</p>` : ""}
         </div>
 
-        <dl class="cust-trip-specs filled-box-grid">
-          <div class="filled-field-box"><dt>Truck Size</dt><dd class="tabular-mono">${escapeHtml(sizeText(trip))}</dd></div>
-          <div class="filled-field-box"><dt>Body Type</dt><dd>${escapeHtml(bodyText(trip))}</dd></div>
-          <div class="filled-field-box"><dt>Weight</dt><dd class="tabular-mono">${escapeHtml(trip.tonnage != null && trip.tonnage !== "" ? `${trip.tonnage} T` : "—")}</dd></div>
-          <div class="filled-field-box"><dt>Distance</dt><dd class="tabular-mono">${escapeHtml(kmText(trip))}</dd></div>
-          <div class="filled-field-box"><dt>Est. Time</dt><dd>${escapeHtml(trip.travelTime || "—")}</dd></div>
-          <div class="filled-field-box"><dt>Truck Model</dt><dd>${escapeHtml(trip.vehicleName || "Standard")}</dd></div>
-        </dl>
+        <div class="cust-card-layout">
+          <div class="cust-card-main">
+            <dl class="cust-trip-specs filled-box-grid">${custSpecsHtml}
+            </dl>
 
-        <div class="cust-driver-telemetry">
-          <div class="cust-driver-telemetry-head">
-            <span class="cust-sub-kicker">Assigned Driver, Vehicle &amp; DL Credentials</span>
-            <div class="cust-driver-actions">
-              ${driverTel ? `<a class="admin-action-btn is-call" href="${escapeHtml(driverTel)}">Call driver</a>` : ""}
-              ${driverWa ? `<a class="admin-action-btn is-wa" href="${escapeHtml(driverWa)}" target="_blank" rel="noopener noreferrer">WhatsApp</a>` : ""}
-            </div>
-          </div>
-          <dl class="cust-driver-grid filled-box-grid">
-            <div class="filled-field-box">
-              <dt>Driver Name</dt>
-              <dd>${escapeHtml(trip.assignedDriverName || (trip.booked ? "Assigning shortly" : "Awaiting dispatch"))}</dd>
-            </div>
-            <div class="filled-field-box">
-              <dt>Driver Number</dt>
-              <dd class="tabular-mono">${driverTel ? `<a href="${escapeHtml(driverTel)}">${escapeHtml(trip.assignedDriverPhone)}</a>` : (hasDriver ? "Not provided" : "Awaiting dispatch")}</dd>
-            </div>
-            <div class="filled-field-box">
-              <dt>Vehicle Number</dt>
-              <dd class="tabular-mono vehicle-code">${escapeHtml(trip.assignedVehicleNumber || "Pending")}</dd>
-            </div>
-            <div class="filled-field-box">
-              <dt>Driver DL Number</dt>
-              <dd class="tabular-mono dl-code">${escapeHtml(trip.assignedDriverDlNumber || "Pending")}</dd>
-            </div>
-          </dl>
-        </div>
-
-        <section class="cust-tracking-box" aria-label="Vehicle tracking status">
-          <div class="journey-tracker-head">
-            <div class="cust-tracking-title-wrap">
-              <span class="cust-sub-kicker">Vehicle Tracking Status</span>
-              <div class="journey-status-line">${escapeHtml(journey.statusLabel)}</div>
-            </div>
-            <div class="journey-pct-box tabular-mono">
-              <strong>${journey.pct}%</strong>
-              <span>completed</span>
+            <div class="cust-driver-telemetry">
+              <div class="cust-driver-telemetry-head">
+                <span class="cust-sub-kicker">Assigned Driver, Vehicle &amp; DL Details</span>
+                <div class="cust-driver-actions">
+                  ${driverTel ? `<a class="admin-action-btn is-call" href="${escapeHtml(driverTel)}">Call driver</a>` : ""}
+                  ${driverWa ? `<a class="admin-action-btn is-wa" href="${escapeHtml(driverWa)}" target="_blank" rel="noopener noreferrer">WhatsApp</a>` : ""}
+                </div>
+              </div>
+              <dl class="cust-driver-grid filled-box-grid">
+                <div class="filled-field-box">
+                  <dt>Driver Name</dt>
+                  <dd>${escapeHtml(trip.assignedDriverName || (trip.booked ? "Assigning shortly" : "Awaiting dispatch"))}</dd>
+                </div>
+                <div class="filled-field-box">
+                  <dt>Driver Number</dt>
+                  <dd class="tabular-mono">${driverTel ? `<a href="${escapeHtml(driverTel)}">${escapeHtml(trip.assignedDriverPhone)}</a>` : (hasDriver ? "Not provided" : "Awaiting dispatch")}</dd>
+                </div>
+                <div class="filled-field-box">
+                  <dt>Vehicle Number</dt>
+                  <dd class="tabular-mono vehicle-code">${escapeHtml(trip.assignedVehicleNumber || "Pending")}</dd>
+                </div>
+                <div class="filled-field-box">
+                  <dt>Driver DL Number</dt>
+                  <dd class="tabular-mono dl-code">${escapeHtml(trip.assignedDriverDlNumber || "Pending")}</dd>
+                </div>
+              </dl>
             </div>
           </div>
 
-          <div class="journey-bar is-futuristic" role="progressbar" aria-valuenow="${journey.pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Trip completion ${journey.pct}%">
-            <div class="journey-bar-fill" style="width:${journey.pct}%"></div>
-            <span class="journey-truck-dot" style="left:${Math.min(97, Math.max(3, journey.pct))}%" aria-hidden="true">🚚</span>
-          </div>
+          <section class="cust-tracking-box" aria-label="Vehicle tracking status">
+            <div class="cust-vtrack-head">
+              <span>Tracking Status</span>
+              <strong class="tabular-mono ${journey.pct >= 100 || journey.phase === "reached" ? "is-done" : ""}">${journey.pct}%</strong>
+            </div>
+            <p class="cust-vtrack-status">${escapeHtml(journey.statusLabel)}</p>
 
-          <div class="journey-endpoints">
-            <span>Start: ${escapeHtml(trip.loadingLocation || "Pickup")}</span>
-            <span>Destination: ${escapeHtml(trip.unloadingLocation || "Drop")}</span>
-          </div>
+            ${renderVerticalSteps(trip, journey)}
 
-          ${renderCycleSteps(trip, journey)}
+            <div class="cust-live-location filled-field-box">
+              ${trip.driverAddress || trip.driverLat != null ? `
+                <p class="cust-mappls-addr">
+                  <strong>Reached Point:</strong> ${escapeHtml(trip.driverAddress || `${trip.driverLat}, ${trip.driverLng}`)}
+                </p>
+                <p class="cust-mappls-time tabular-mono">
+                  ${trip.driverLocationUpdatedAtMs ? `Updated ${escapeHtml(formatRelative(trip.driverLocationUpdatedAtMs))}` : "Synced"}
+                  ${journey.remainingKm != null && journey.phase !== "reached" ? ` · ~${journey.remainingKm} km left` : ""}
+                </p>
+              ` : `<p class="cust-mappls-wait">Current reached point address will appear here once dispatch updates vehicle movement.</p>`}
+              ${checkpoints.length ? `
+                <details class="cust-drawer">
+                  <summary>Checkpoints (${checkpoints.length})</summary>
+                  <ul class="checkpoint-mini-log">
+                    ${checkpoints.map((cp) => `
+                      <li>
+                        <span class="tabular-mono">${escapeHtml(String(cp.pct))}%</span>
+                        <span>${escapeHtml(cp.address || "Checkpoint updated")}</span>
+                        <time>${escapeHtml(formatRelative(cp.updatedAtMs) || formatStamp(cp.updatedAtMs))}</time>
+                      </li>`).join("")}
+                  </ul>
+                </details>` : ""}
+            </div>
 
-          <div class="cust-live-location filled-field-box">
-            ${trip.driverAddress || trip.driverLat != null ? `
-              <p class="cust-mappls-addr">
-                <span class="live-gps-dot" aria-hidden="true"></span>
-                <span><strong>Current Reached Point:</strong> ${escapeHtml(trip.driverAddress || `${trip.driverLat}, ${trip.driverLng}`)}</span>
-              </p>
-              <p class="cust-mappls-time tabular-mono">
-                ${trip.driverLocationUpdatedAtMs ? `Updated ${escapeHtml(formatRelative(trip.driverLocationUpdatedAtMs))} · ${escapeHtml(formatStamp(trip.driverLocationUpdatedAtMs))}` : "Live telemetry synced"}
-                ${journey.remainingKm != null && journey.phase !== "reached" ? ` · ~${journey.remainingKm} km remaining` : ""}
-              </p>
-            ` : `<p class="cust-mappls-wait">Current reached point address and trip completion % will appear here once dispatch updates vehicle movement.</p>`}
-            ${checkpoints.length ? `
-              <details class="cust-drawer">
-                <summary>Checkpoint updates (${checkpoints.length})</summary>
-                <ul class="checkpoint-mini-log">
-                  ${checkpoints.map((cp) => `
-                    <li>
-                      <span class="tabular-mono">${escapeHtml(String(cp.pct))}%</span>
-                      <span>${escapeHtml(cp.address || "Checkpoint updated")}</span>
-                      <time>${escapeHtml(formatRelative(cp.updatedAtMs) || formatStamp(cp.updatedAtMs))}</time>
-                    </li>`).join("")}
-                </ul>
+            ${hasMapPoints ? `
+              <details class="cust-drawer cust-map-drawer" data-map-lead="${escapeHtml(trip.id)}">
+                <summary>View route map</summary>
+                <div id="cust-map-${escapeHtml(trip.id)}" class="cust-mini-map" aria-label="Live trip map"></div>
               </details>` : ""}
-          </div>
-
-          ${hasMapPoints ? `
-            <details class="cust-drawer cust-map-drawer" data-map-lead="${escapeHtml(trip.id)}">
-              <summary>Live route map</summary>
-              <div id="cust-map-${escapeHtml(trip.id)}" class="cust-mini-map" aria-label="Live trip map"></div>
-            </details>` : ""}
-        </section>
+          </section>
+        </div>
 
         ${trip.lr ? `
           <div class="cust-lr-box">
@@ -2622,336 +2469,6 @@ document.getElementById("user-dashboard")?.addEventListener("click", (e) => {
     const id = lrBtn.dataset.viewCustomerLr;
     const trip = myCustomerTrips().find((t) => t.id === id);
     if (trip?.lr) openLrSheetModal(trip.lr);
-  }
-});
-
-// ================= VERIFIED TRUCK PARTNER (DRIVER) PORTAL =================
-function listenDriverLeads() {
-  stopDriverLeads();
-  const list = document.getElementById("driver-trips-list");
-  driverLeadsUnsub = onSnapshot(collection(db, "leads"), (snap) => {
-    driverRawLeads = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-    renderDriverView(false);
-  }, () => {
-    if (list) list.innerHTML = `<p class="empty-note">Could not load assigned trips.</p>`;
-  });
-}
-
-function myDriverTrips() {
-  const uid = currentUser?.uid || profile?.uid;
-  const phone = digits(profile?.phone);
-  const email = cleanEmail(currentUser?.email || profile?.email);
-
-  const byId = new Map();
-  driverRawLeads.forEach((l) => {
-    const merged = mergeTripRecord(l);
-    if (leadStatus(merged) !== "deleted") byId.set(merged.id, merged);
-  });
-  Object.values(serverState.assignments || {}).forEach((a) => {
-    if (!byId.has(a.leadId)) {
-      byId.set(a.leadId, mergeTripRecord({ id: a.leadId, ...a }));
-    }
-  });
-
-  return Array.from(byId.values())
-    .filter((trip) => {
-      if (leadStatus(trip) === "deleted") return false;
-      if (uid && trip.assignedDriverUid && trip.assignedDriverUid === uid) return true;
-      if (email && cleanEmail(trip.assignedDriverEmail) === email) return true;
-      if (phone && digits(trip.assignedDriverPhone) === phone) return true;
-      return false;
-    })
-    .sort((a, b) => Number(b.assignedAtMs || postedMs(b)) - Number(a.assignedAtMs || postedMs(a)));
-}
-
-function stopLiveGpsWatch() {
-  if (activeWatchId != null && navigator.geolocation?.clearWatch) {
-    navigator.geolocation.clearWatch(activeWatchId);
-  }
-  if (activeWatchLeadId) {
-    const prevId = activeWatchLeadId;
-    activeWatchId = null;
-    activeWatchLeadId = null;
-    persistDriverTracking(prevId, { driverTrackingEnabled: false }).catch(() => {});
-  }
-  activeWatchId = null;
-  activeWatchLeadId = null;
-}
-
-async function persistDriverTracking(leadId, patch) {
-  try {
-    await fetch(`/api/tracking/${encodeURIComponent(leadId)}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(patch),
-    });
-  } catch { /* ignore */ }
-
-  if (currentUser) {
-    try {
-      await updateDoc(doc(db, "leads", leadId), {
-        ...patch,
-        updatedAt: serverTimestamp(),
-      });
-    } catch {
-      /* Server API remains authoritative if Firestore rules reject */
-    }
-  }
-}
-
-async function handleDriverPosition(trip, pos, forceAddress = false) {
-  const lat = Number(pos.coords.latitude);
-  const lng = Number(pos.coords.longitude);
-  const accuracy = Math.round(Number(pos.coords.accuracy || 0));
-  const now = Date.now();
-
-  const movedKm = lastGeocodeCoords
-    ? (haversineKm(lastGeocodeCoords.lat, lastGeocodeCoords.lng, lat, lng) ?? 0)
-    : 999;
-
-  let rev = null;
-  if (forceAddress || now - lastGeocodeSentAt > 15000 || movedKm >= 0.08) {
-    lastGeocodeSentAt = now;
-    lastGeocodeCoords = { lat, lng };
-    rev = await reverseGeocode(lat, lng);
-  }
-
-  const address = rev?.address || trip.driverAddress || `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
-  const shortPlace = rev?.shortPlace || trip.driverShortPlace || address;
-  const journey = computeJourneyProgress(trip, lat, lng, shortPlace);
-
-  const payload = {
-    driverLat: lat,
-    driverLng: lng,
-    driverAddress: address,
-    driverShortPlace: shortPlace,
-    driverTrackingEnabled: true,
-    driverLocationUpdatedAtMs: now,
-    tripProgressPct: journey.pct,
-    tripPhase: journey.phase,
-    tripStatusLabel: journey.statusLabel,
-    remainingKm: journey.remainingKm,
-  };
-  driverGpsStatus.set(trip.id, `GPS live (±${accuracy} m) · ${shortPlace}`);
-  await persistDriverTracking(trip.id, payload);
-  await fetchServerState();
-  renderDriverView(true);
-}
-
-function startLiveGpsWatch(trip) {
-  if (!navigator.geolocation) {
-    driverGpsStatus.set(trip.id, "Location is not supported on this browser.");
-    renderDriverView(true);
-    return;
-  }
-  stopLiveGpsWatch();
-  activeWatchLeadId = trip.id;
-  lastGeocodeSentAt = 0;
-  lastGeocodeCoords = null;
-  driverGpsStatus.set(trip.id, "Requesting device GPS permission…");
-  renderDriverView(true);
-
-  navigator.geolocation.getCurrentPosition(
-    (pos) => handleDriverPosition(trip, pos, true),
-    (err) => {
-      driverGpsStatus.set(trip.id, err?.message || "Allow location access in browser settings to share live tracking.");
-      renderDriverView(true);
-    },
-    { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 }
-  );
-
-  activeWatchId = navigator.geolocation.watchPosition(
-    (pos) => {
-      const latest = myDriverTrips().find((t) => t.id === trip.id) || trip;
-      handleDriverPosition(latest, pos, false);
-    },
-    (err) => {
-      driverGpsStatus.set(trip.id, err?.message || "GPS signal paused.");
-      renderDriverView(true);
-    },
-    { enableHighAccuracy: true, timeout: 20000, maximumAge: 10000 }
-  );
-}
-
-function renderDriverView(force = false) {
-  if (activeRole() !== "driver") return;
-  const statsBox = document.getElementById("driver-stats");
-  const tabsBox = document.getElementById("driver-trip-tabs");
-  const list = document.getElementById("driver-trips-list");
-  if (!list) return;
-
-  const trips = myDriverTrips();
-  const activeTrips = trips.filter((t) => computeJourneyProgress(t).phase !== "reached");
-  const doneTrips = trips.filter((t) => computeJourneyProgress(t).phase === "reached");
-  const lrTrips = trips.filter((t) => Boolean(t.lr));
-  const sharingCount = activeWatchLeadId ? 1 : trips.filter((t) => t.driverTrackingEnabled && computeJourneyProgress(t).phase !== "reached").length;
-
-  const sig = JSON.stringify([
-    driverFilter,
-    activeWatchLeadId || "",
-    Array.from(driverGpsStatus.entries()),
-    trips.map((t) => [t.id, t.driverLocationUpdatedAtMs, t.tripPhase, t.tripProgressPct, t.lr?.sentAtMs || 0]),
-  ]);
-  if (!force && sig === lastDriverSig) return;
-  lastDriverSig = sig;
-
-  if (statsBox) {
-    statsBox.innerHTML = `
-      <button type="button" class="kpi-card" data-driver-filter="active"><span>Active Booked</span><strong>${activeTrips.length}</strong><small>Ready / in transit</small></button>
-      <div class="kpi-card ${sharingCount ? "is-live-kpi" : ""}"><span>Live GPS Sharing</span><strong>${sharingCount}</strong><small>Device location active</small></div>
-      <button type="button" class="kpi-card" data-driver-filter="completed"><span>Completed Trips</span><strong>${doneTrips.length}</strong><small>Reached destination</small></button>
-      <button type="button" class="kpi-card" data-driver-filter="lr"><span>Trip LRs</span><strong>${lrTrips.length}</strong><small>Issued by dispatch</small></button>`;
-  }
-
-  if (tabsBox) {
-    const tabs = [
-      ["active", `Active booked trips (${activeTrips.length})`],
-      ["completed", `Completed trips (${doneTrips.length})`],
-      ["lr", `Trip LRs (${lrTrips.length})`],
-    ];
-    tabsBox.innerHTML = tabs.map(([key, label]) => (
-      `<button type="button" class="seg-tab ${driverFilter === key ? "is-active" : ""}" data-driver-filter="${key}" role="tab" aria-selected="${driverFilter === key ? "true" : "false"}">${label}</button>`
-    )).join("");
-  }
-
-  const visible = driverFilter === "completed"
-    ? doneTrips
-    : (driverFilter === "lr" ? lrTrips : activeTrips);
-
-  if (!visible.length) {
-    list.innerHTML = `<p class="empty-note">No ${driverFilter === "completed" ? "completed" : (driverFilter === "lr" ? "LR-issued" : "active")} trips assigned to your registered email or mobile yet.</p>`;
-    return;
-  }
-
-  list.innerHTML = visible.map((trip) => {
-    const journey = computeJourneyProgress(trip);
-    const stage = getTripLifecycle(trip, journey);
-    const isSharingHere = activeWatchLeadId === trip.id;
-    const siteTel = phoneLink(trip.contactPhone);
-    const siteWa = whatsappDirectLink(
-      trip.contactPhone,
-      `Hello, I am the Verified Truck Partner (${trip.assignedVehicleNumber || ""}) assigned to your load from ${trip.loadingLocation} to ${trip.unloadingLocation}.`
-    );
-    const gpsMsg = driverGpsStatus.get(trip.id) || "";
-    const startedOrBeyond = journey.pct >= 12 || journey.phase === "pickup" || journey.phase === "in_transit";
-
-    return `
-      <article class="driver-trip-card ${isSharingHere ? "is-sharing" : ""}" data-driver-trip="${escapeHtml(trip.id)}">
-        <header class="cust-trip-head">
-          <div class="cust-head-meta">
-            <span class="status-tag ${escapeHtml(stage.badgeClass)}">${escapeHtml(stage.label)}</span>
-            ${isSharingHere ? `<span class="meta-sep" aria-hidden="true">·</span><span class="status-tag is-transit">Live GPS Streaming</span>` : ""}
-            <span class="meta-sep" aria-hidden="true">·</span>
-            <span class="user-load-when tabular-mono">Vehicle ${escapeHtml(trip.assignedVehicleNumber || "—")}${trip.assignedDriverDlNumber ? ` · DL ${escapeHtml(trip.assignedDriverDlNumber)}` : ""}</span>
-          </div>
-          ${trip.quoteAmount != null ? `<div class="cust-quote-chip tabular-mono">Freight ₹${Number(trip.quoteAmount).toLocaleString("en-IN")}</div>` : ""}
-        </header>
-
-        <h3 class="cust-trip-route">${escapeHtml(trip.loadingLocation || "—")} <span>→</span> ${escapeHtml(trip.unloadingLocation || "—")}</h3>
-        ${renderCycleSteps(trip, journey)}
-
-        <div class="driver-site-box">
-          <div><span>Loading location</span><strong>${escapeHtml(trip.pickupAddress || trip.loadingLocation || "—")}</strong></div>
-          <div><span>Unloading location</span><strong>${escapeHtml(trip.dropAddress || trip.unloadingLocation || "—")}</strong></div>
-          <div><span>Site contact</span><strong class="tabular-mono">${escapeHtml(trip.contactPhone || "—")}${trip.customerName ? ` (${escapeHtml(trip.customerName)})` : ""}</strong></div>
-        </div>
-
-        <dl class="cust-trip-specs">
-          <div><dt>Size</dt><dd class="tabular-mono">${escapeHtml(sizeText(trip))}</dd></div>
-          <div><dt>Body</dt><dd>${escapeHtml(bodyText(trip))}</dd></div>
-          <div><dt>Weight</dt><dd class="tabular-mono">${escapeHtml(trip.tonnage != null && trip.tonnage !== "" ? `${trip.tonnage} T` : "—")}</dd></div>
-          <div><dt>Distance</dt><dd class="tabular-mono">${escapeHtml(kmText(trip))}</dd></div>
-          <div><dt>Est. Time</dt><dd>${escapeHtml(trip.travelTime || "—")}</dd></div>
-          <div><dt>LR Status</dt><dd class="tabular-mono">${trip.lr ? `#${escapeHtml(trip.lr.lrNo)}` : "Pending"}</dd></div>
-        </dl>
-
-        <div class="driver-gps-box">
-          <div class="journey-tracker-head">
-            <span class="journey-status-line">${escapeHtml(journey.statusLabel)}</span>
-            <div class="journey-pct-box tabular-mono"><strong>${journey.pct}%</strong><span>completed</span></div>
-          </div>
-          <div class="journey-bar is-futuristic">
-            <div class="journey-bar-fill" style="width:${journey.pct}%"></div>
-            <span class="journey-truck-dot" style="left:${Math.min(97, Math.max(3, journey.pct))}%" aria-hidden="true">🚚</span>
-          </div>
-          <p class="driver-gps-note">
-            ${trip.driverAddress ? `Current reached point: <strong>${escapeHtml(trip.driverAddress)}</strong>` : "Grant device location permission below to share live GPS tracking with the load poster."}
-          </p>
-          ${gpsMsg ? `<p class="driver-gps-status">${escapeHtml(gpsMsg)}</p>` : ""}
-
-          <div class="driver-trip-actions">
-            ${journey.phase !== "reached" ? (
-              isSharingHere
-                ? `<button type="button" class="admin-action-btn is-danger" data-driver-action="stop-gps" data-id="${escapeHtml(trip.id)}">Stop live location</button>`
-                : `<button type="button" class="admin-action-btn is-book" data-driver-action="start-gps" data-id="${escapeHtml(trip.id)}">Allow &amp; share live location</button>`
-            ) : ""}
-            ${!startedOrBeyond && journey.phase !== "reached"
-              ? `<button type="button" class="admin-action-btn is-call" data-driver-action="start-trip" data-id="${escapeHtml(trip.id)}">Start trip (Loaded)</button>`
-              : ""}
-            ${journey.phase !== "reached"
-              ? `<button type="button" class="admin-action-btn is-followup" data-driver-action="mark-reached" data-id="${escapeHtml(trip.id)}">Mark reached destination</button>`
-              : ""}
-            ${siteTel ? `<a class="admin-action-btn is-call" href="${escapeHtml(siteTel)}">Call site ${escapeHtml(trip.contactPhone)}</a>` : ""}
-            ${siteWa ? `<a class="admin-action-btn is-wa" href="${escapeHtml(siteWa)}" target="_blank" rel="noopener noreferrer">WhatsApp site</a>` : ""}
-            ${trip.lr ? `<button type="button" class="admin-action-btn is-lr" data-driver-action="view-lr" data-id="${escapeHtml(trip.id)}">View Official LR</button>` : ""}
-          </div>
-        </div>
-      </article>`;
-  }).join("");
-}
-
-document.getElementById("driver-dashboard")?.addEventListener("click", async (e) => {
-  const tabBtn = e.target.closest("[data-driver-filter]");
-  if (tabBtn) {
-    driverFilter = tabBtn.dataset.driverFilter || "active";
-    renderDriverView(true);
-    return;
-  }
-  const btn = e.target.closest("[data-driver-action]");
-  if (!btn) return;
-  const action = btn.dataset.driverAction;
-  const id = btn.dataset.id;
-  const trip = myDriverTrips().find((t) => t.id === id);
-  if (!trip) return;
-
-  if (action === "start-gps") {
-    startLiveGpsWatch(trip);
-    return;
-  }
-  if (action === "stop-gps") {
-    stopLiveGpsWatch();
-    driverGpsStatus.set(id, "Live sharing paused.");
-    renderDriverView(true);
-    return;
-  }
-  if (action === "start-trip") {
-    btn.disabled = true;
-    await persistDriverTracking(id, {
-      tripPhase: "pickup",
-      tripProgressPct: Math.max(15, Number(trip.tripProgressPct || 15)),
-      tripStatusLabel: `Loaded at ${trip.loadingLocation || "pickup"} — trip started`,
-    });
-    await fetchServerState();
-    startLiveGpsWatch(trip);
-    renderDriverView(true);
-    return;
-  }
-  if (action === "mark-reached") {
-    btn.disabled = true;
-    stopLiveGpsWatch();
-    await persistDriverTracking(id, {
-      tripPhase: "reached",
-      tripProgressPct: 100,
-      remainingKm: 0,
-      tripStatusLabel: `Reached destination · ${trip.unloadingLocation || "Unloading point"}`,
-      driverTrackingEnabled: false,
-    });
-    await fetchServerState();
-    renderDriverView(true);
-    return;
-  }
-  if (action === "view-lr" && trip.lr) {
-    openLrSheetModal(trip.lr);
   }
 });
 
@@ -3115,14 +2632,14 @@ document.getElementById("lr-form")?.addEventListener("submit", async (e) => {
 
   if (btn) btn.disabled = true;
   try {
-    const raw = allLeads.find((l) => l.id === leadId) || {};
+    const raw = findRawLeadById(leadId) || {};
     await updateDoc(doc(db, "leads", leadId), {
       lr,
       lrNo: lr.lrNo,
       lrSentToCustomer: true,
       lrSentAtMs: lr.sentAtMs,
       updatedAt: serverTimestamp(),
-    });
+    }).catch(() => {});
     await setDoc(doc(db, "lrs", leadId), {
       ...lr,
       customerUid: raw.customerUid || raw.posterUid || "",
@@ -3293,10 +2810,11 @@ completeGoogleRedirect().catch((err) => {
   }
 });
 
-if (!manualSession) {
+if (!manualSession?.uid || isAdminContact(manualSession.email, manualSession.phone)) {
+  if (manualSession) saveManualSession(null);
   paintLoggedOutGate();
 } else {
-  profile = manualSession;
+  profile = { ...manualSession, role: "customer" };
   renderShell(true);
   showApp();
 }

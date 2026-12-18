@@ -10,10 +10,16 @@ export function digits(value) {
   return String(value || "").replace(/\D/g, "");
 }
 
-export function isAdminUser(user, profile = {}) {
-  const email = String(user?.email || profile?.email || "").trim().toLowerCase();
-  const phone = digits(profile?.phone || user?.phoneNumber);
-  return ADMIN_EMAILS.includes(email) || ADMIN_PHONES.includes(phone);
+export function isAdminContact(email, phone) {
+  const clean = String(email || "").trim().toLowerCase();
+  const num = digits(phone).slice(-10);
+  return (Boolean(clean) && ADMIN_EMAILS.includes(clean))
+    || (num.length === 10 && ADMIN_PHONES.includes(num));
+}
+
+export function isAdminUser(user) {
+  if (!user) return false;
+  return isAdminContact(user.email, user.phoneNumber);
 }
 
 export function nameIsLocked(profile = {}) {

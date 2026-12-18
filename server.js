@@ -10,7 +10,40 @@ const STORE_PATH = path.join(DATA_DIR, 'vt-store.json');
 const PORT = Number(process.env.PORT) || 3000;
 const MAPPLS_TOKEN = process.env.MAPPLS_ACCESS_TOKEN || 'oggqjtedwcvuqeuylaldmmpaauqupyuakduc';
 
+app.set('trust proxy', 1);
 app.use(express.json({ limit: '512kb' }));
+
+const LEAD_RATE_WINDOW_MS = 10 * 60 * 1000;
+const LEAD_RATE_MAX = 40;
+const leadRateBuckets = new Map();
+
+function checkLeadRateLimit(ip) {
+  const key = String(ip || 'unknown').slice(0, 64);
+  const now = Date.now();
+  if (leadRateBuckets.size > 2000) {
+    for (const [k, entry] of leadRateBuckets.entries()) {
+      if (now - entry.start > LEAD_RATE_WINDOW_MS) leadRateBuckets.delete(k);
+    }
+  }
+  const cur = leadRateBuckets.get(key);
+  if (!cur || now - cur.start > LEAD_RATE_WINDOW_MS) {
+    leadRateBuckets.set(key, { start: now, count: 1 });
+    return true;
+  }
+  if (cur.count >= LEAD_RATE_MAX) return false;
+  cur.count += 1;
+  return true;
+}
+
+const ALLOWED_SERVICE_MODES = new Set([
+  'road',
+  'courier',
+  'air',
+  'sea',
+  'rail',
+  'warehouse',
+  'callback',
+]);
 
 app.use((req, res, next) => {
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
@@ -29,7 +62,7 @@ app.use((req, res, next) => {
 function readStore() {
   try {
     if (!fs.existsSync(STORE_PATH)) {
-      return { profiles: {}, assignments: {}, tracking: {}, lrs: {} };
+      return { profiles: {}, assignments: {}, tracking: {}, lrs: {}, leads: {} };
     }
     const parsed = JSON.parse(fs.readFileSync(STORE_PATH, 'utf-8'));
     return {
@@ -37,9 +70,10 @@ function readStore() {
       assignments: parsed.assignments || {},
       tracking: parsed.tracking || {},
       lrs: parsed.lrs || {},
+      leads: parsed.leads || {},
     };
   } catch {
-    return { profiles: {}, assignments: {}, tracking: {}, lrs: {} };
+    return { profiles: {}, assignments: {}, tracking: {}, lrs: {}, leads: {} };
   }
 }
 
@@ -143,18 +177,25 @@ app.post('/api/profiles/manual', (req, res) => {
   const name = cleanStr(req.body?.name, 80);
   const phone = cleanDigits(req.body?.phone);
   const email = cleanEmail(req.body?.email);
-  const role = req.body?.role === 'driver' ? 'driver' : 'customer';
-  const vehicleNumber = cleanStr(req.body?.vehicleNumber, 24).toUpperCase();
+  const role = 'customer';
 
   if (name.length < 2) return res.status(400).json({ error: 'Enter a valid name.' });
   if (!/^\d{10}$/.test(phone)) return res.status(400).json({ error: 'Enter a valid 10-digit mobile number.' });
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: 'Enter a valid email ID.' });
+  if (email === 'mdevarajofficial@gmail.com' || phone === '6363655596') {
+    return res.status(403).json({ error: 'Admin accounts must sign in using Continue with Google.' });
+  }
 
   const store = readStore();
   const list = Object.values(store.profiles);
   const existing = list.find((p) => p.email === email || p.phone === phone);
   if (existing) {
-    return res.json({ ok: true, existing: true, profile: existing });
+    if (existing.email !== email || existing.phone !== phone) {
+      return res.status(409).json({
+        error: 'An account already exists with this mobile or email. Enter both your saved email and mobile number to sign in.',
+      });
+    }
+    return res.json({ ok: true, existing: true, profile: { ...existing, role: 'customer' } });
   }
 
   const uid = `manual_${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`;
@@ -165,7 +206,7 @@ app.post('/api/profiles/manual', (req, res) => {
     phone,
     email,
     role,
-    vehicleNumber: role === 'driver' ? vehicleNumber : '',
+    vehicleNumber: '',
     detailsLocked: true,
     authMode: 'manual',
     createdAtMs: Date.now(),
@@ -245,7 +286,7 @@ app.post('/api/assignments/:leadId', (req, res) => {
     leadId,
     loadId: cleanStr(b.loadId, 80) || prev.loadId || '',
     assignedDriverUid: cleanStr(b.assignedDriverUid, 128) || prev.assignedDriverUid || '',
-    assignedDriverName: cleanStr(b.assignedDriverName, 80) || prev.assignedDriverName || 'Verified Truck Partner',
+    assignedDriverName: cleanStr(b.assignedDriverName, 80) || prev.assignedDriverName || 'Assigned Driver',
     assignedDriverPhone: driverPhone || prev.assignedDriverPhone || '',
     assignedDriverEmail: driverEmail || prev.assignedDriverEmail || '',
     assignedDriverDlNumber: cleanStr(b.assignedDriverDlNumber, 40).toUpperCase() || prev.assignedDriverDlNumber || '',
@@ -270,6 +311,9 @@ app.post('/api/assignments/:leadId', (req, res) => {
     customerEmail: cleanEmail(b.customerEmail) || prev.customerEmail || '',
     posterUid: cleanStr(b.posterUid, 128) || prev.posterUid || '',
     customerUid: cleanStr(b.customerUid, 128) || prev.customerUid || '',
+    serviceMode: cleanStr(b.serviceMode, 24) || prev.serviceMode || 'road',
+    subService: cleanStr(b.subService, 40) || prev.subService || '',
+    trackingCode: cleanStr(b.trackingCode, 32).toUpperCase() || prev.trackingCode || '',
     booked: true,
     status: 'booked',
     assignedAtMs: prev.assignedAtMs || Date.now(),
@@ -409,12 +453,203 @@ app.post('/api/lrs/:leadId', (req, res) => {
   res.json({ ok: true, lr });
 });
 
+function makeTrackingCode() {
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const bytes = crypto.randomBytes(6);
+  let out = 'VT-';
+  for (let i = 0; i < 6; i += 1) {
+    out += alphabet[bytes[i] % alphabet.length];
+  }
+  return out;
+}
+
+function boundedNum(v, min, max) {
+  if (v === '' || v == null) return null;
+  const n = Number(v);
+  if (!Number.isFinite(n) || n < min || n > max) return null;
+  return n;
+}
+
+app.post('/api/leads', (req, res) => {
+  if (!checkLeadRateLimit(req.ip)) {
+    return res.status(429).json({ error: 'Too many requests. Please wait a few minutes or call 91132 65599.' });
+  }
+  const b = req.body && typeof req.body === 'object' ? req.body : {};
+  const rawMode = cleanStr(b.serviceMode || 'road', 24).toLowerCase();
+  const serviceMode = ALLOWED_SERVICE_MODES.has(rawMode) ? rawMode : 'road';
+  const contactPhone = cleanDigits(b.contactPhone);
+  if (!/^\d{10}$/.test(contactPhone)) {
+    return res.status(400).json({ error: 'Please enter a valid 10-digit mobile number.' });
+  }
+
+  const loadingLocation = cleanStr(b.loadingLocation, 240);
+  const unloadingLocation = cleanStr(b.unloadingLocation, 240);
+  if (serviceMode !== 'callback' && loadingLocation.length < 2) {
+    return res.status(400).json({ error: 'Please enter a pickup or origin location.' });
+  }
+  if (['road', 'courier', 'air', 'sea', 'rail'].includes(serviceMode) && unloadingLocation.length < 2) {
+    return res.status(400).json({ error: 'Please enter a delivery or destination location.' });
+  }
+
+  const store = readStore();
+  const fsId = validId(b.firestoreLeadId) ? cleanStr(b.firestoreLeadId, 80) : '';
+  const id = fsId || `lead_${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`;
+  const rawCode = cleanStr(b.trackingCode, 24).toUpperCase().replace(/[^A-Z0-9-]/g, '');
+  const trackingCode = /^VT-[A-Z0-9]{4,12}$/.test(rawCode) ? rawCode : makeTrackingCode();
+  const now = Date.now();
+  const prev = store.leads[id] || {};
+
+  const record = {
+    ...prev,
+    id,
+    loadId: validId(b.loadId) ? cleanStr(b.loadId, 80) : (prev.loadId || trackingCode),
+    trackingCode: prev.trackingCode || trackingCode,
+    serviceMode,
+    subService: cleanStr(b.subService, 48),
+    loadingLocation: loadingLocation || (serviceMode === 'callback' ? 'Callback Request' : ''),
+    unloadingLocation: unloadingLocation || (serviceMode === 'warehouse' ? (cleanStr(b.subService, 48) || 'Warehousing / 3PL') : (serviceMode === 'callback' ? 'Rate Discussion' : '')),
+    pickupAddress: cleanStr(b.pickupAddress || loadingLocation, 320),
+    dropAddress: cleanStr(b.dropAddress || unloadingLocation, 320),
+    pickupLat: boundedNum(b.pickupLat, -90, 90),
+    pickupLng: boundedNum(b.pickupLng, -180, 180),
+    dropLat: boundedNum(b.dropLat, -90, 90),
+    dropLng: boundedNum(b.dropLng, -180, 180),
+    distanceKm: boundedNum(b.distanceKm, 0, 30000),
+    durationSec: boundedNum(b.durationSec, 0, 10000000),
+    travelTime: cleanStr(b.travelTime, 60),
+    sizeFeet: cleanStr(b.sizeFeet, 24),
+    bodyType: cleanStr(b.bodyType, 32),
+    vehicleName: cleanStr(b.vehicleName, 80),
+    tonnage: boundedNum(b.tonnage, 0, 50000) ?? cleanStr(b.tonnage, 20),
+    weightKg: boundedNum(b.weightKg, 0, 50000000),
+    containerType: cleanStr(b.containerType, 40),
+    packages: cleanStr(b.packages, 40),
+    commodity: cleanStr(b.commodity, 120),
+    pickupDate: cleanStr(b.pickupDate, 32),
+    cargoSummary: cleanStr(b.cargoSummary, 240),
+    customerNotes: cleanStr(b.notes, 400),
+    estimatedPriceLow: boundedNum(b.estimatedPriceLow, 0, 100000000),
+    estimatedPriceHigh: boundedNum(b.estimatedPriceHigh, 0, 100000000),
+    contactPhone,
+    customerName: cleanStr(b.contactName || b.customerName, 80),
+    companyName: cleanStr(b.companyName, 120),
+    customerEmail: cleanEmail(b.email || b.customerEmail),
+    posterUid: cleanStr(b.posterUid, 128) || null,
+    customerUid: cleanStr(b.customerUid, 128) || null,
+    source: cleanStr(b.source || 'web-platform', 48),
+    booked: Boolean(prev.booked),
+    status: prev.status || 'searching',
+    createdAtMs: prev.createdAtMs || now,
+    updatedAtMs: now,
+  };
+
+  store.leads[id] = record;
+  writeStore(store);
+  res.json({
+    ok: true,
+    id: record.id,
+    trackingCode: record.trackingCode,
+    createdAtMs: record.createdAtMs,
+  });
+});
+
+function buildSafeTrackItem(id, lead, assign, track, lr) {
+  const from = lead?.loadingLocation || assign?.loadingLocation || lr?.from || '';
+  const to = lead?.unloadingLocation || assign?.unloadingLocation || lr?.to || '';
+  const pct = Number.isFinite(Number(track?.tripProgressPct))
+    ? Math.max(0, Math.min(100, Math.round(Number(track.tripProgressPct))))
+    : (assign?.booked ? 10 : 5);
+  let stage = 'Quote Requested';
+  if (pct >= 100 || track?.tripPhase === 'reached') stage = 'Delivered / Reached';
+  else if (pct >= 75) stage = 'Approaching Destination';
+  else if (pct >= 25 || track?.driverAddress) stage = 'In Transit';
+  else if (assign?.assignedVehicleNumber) stage = 'Vehicle Assigned';
+  else if (assign?.booked || lead?.booked) stage = 'Booking Confirmed';
+
+  const history = Array.isArray(track?.trackingHistory)
+    ? track.trackingHistory.slice(-4).reverse().map((h) => ({
+      pct: Math.max(0, Math.min(100, Math.round(Number(h?.pct || 0)))),
+      address: cleanStr(h?.address, 220),
+      updatedAtMs: Number(h?.updatedAtMs || 0),
+    }))
+    : [];
+
+  return {
+    id,
+    trackingCode: lead?.trackingCode || assign?.trackingCode || lead?.loadId || id,
+    serviceMode: lead?.serviceMode || assign?.serviceMode || 'road',
+    subService: lead?.subService || assign?.subService || '',
+    from: cleanStr(from, 160),
+    to: cleanStr(to, 160),
+    stage,
+    statusLabel: cleanStr(track?.tripStatusLabel, 140) || stage,
+    pct,
+    currentAddress: cleanStr(track?.driverAddress || track?.driverShortPlace, 240),
+    vehicleNumber: cleanStr(assign?.assignedVehicleNumber || lr?.vehicleNo, 28).toUpperCase(),
+    distanceKm: lead?.distanceKm ?? assign?.distanceKm ?? null,
+    travelTime: cleanStr(lead?.travelTime || assign?.travelTime, 60),
+    cargoSummary: cleanStr(lead?.cargoSummary, 160),
+    hasLr: Boolean(lr?.lrNo),
+    lrNo: cleanStr(lr?.lrNo, 48),
+    createdAtMs: Number(lead?.createdAtMs || assign?.assignedAtMs || lr?.sentAtMs || 0),
+    updatedAtMs: Number(track?.driverLocationUpdatedAtMs || assign?.updatedAtMs || lead?.updatedAtMs || lr?.updatedAtMs || 0),
+    checkpoints: history,
+  };
+}
+
+app.get('/api/track', (req, res) => {
+  const rawQ = cleanStr(req.query.q, 64);
+  if (rawQ.length < 4) {
+    return res.status(400).json({ error: 'Enter a Tracking ID, LR number, or 10-digit mobile number.' });
+  }
+  const qUpper = rawQ.toUpperCase();
+  const qDigits = cleanDigits(rawQ);
+  const store = readStore();
+
+  const ids = new Set([
+    ...Object.keys(store.leads),
+    ...Object.keys(store.assignments),
+    ...Object.keys(store.lrs),
+  ]);
+
+  const matches = [];
+  ids.forEach((id) => {
+    const lead = store.leads[id];
+    const assign = store.assignments[id];
+    const track = store.tracking[id];
+    const lr = store.lrs[id];
+    if (lead?.status === 'deleted') return;
+
+    const codeMatch = [
+      id,
+      lead?.loadId,
+      lead?.trackingCode,
+      assign?.loadId,
+      assign?.trackingCode,
+      lr?.lrNo,
+    ].some((val) => val && String(val).trim().toUpperCase() === qUpper);
+
+    const phoneMatch = qDigits.length === 10 && [
+      lead?.contactPhone,
+      assign?.contactPhone,
+    ].some((p) => cleanDigits(p) === qDigits);
+
+    if (codeMatch || phoneMatch) {
+      matches.push(buildSafeTrackItem(id, lead, assign, track, lr));
+    }
+  });
+
+  matches.sort((a, b) => (b.createdAtMs || b.updatedAtMs) - (a.createdAtMs || a.updatedAtMs));
+  res.json({ ok: true, results: matches.slice(0, 5) });
+});
+
 app.get('/api/state', (req, res) => {
   const store = readStore();
   res.json({
     assignments: store.assignments,
     tracking: store.tracking,
     lrs: store.lrs,
+    leads: store.leads,
   });
 });
 
@@ -448,6 +683,8 @@ const REWRITES = {
   '/app': 'index.html',
   '/vip': 'index.html',
   '/vip.html': 'index.html',
+  '/services': 'index.html',
+  '/track': 'index.html',
 };
 
 Object.entries(REWRITES).forEach(([route, target]) => {
@@ -472,6 +709,10 @@ app.use(express.static(ROOT_DIR, {
     }
   },
 }));
+
+app.use('/api', (req, res) => {
+  res.status(404).json({ error: 'API endpoint not found' });
+});
 
 app.use((req, res) => {
   res.sendFile(path.join(ROOT_DIR, 'index.html'));

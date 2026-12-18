@@ -12,234 +12,252 @@
     gtag('config', 'G-KKP1PT0HRR');
   </script>
   <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-NJJVXCRN"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-  </script>
-  <title>Profile &amp; Live Dispatch — Verified Trucks</title>
+  <title>Account &amp; Dispatch — Verified Trucks</title>
   <link rel="icon" href="/favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32x32.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png" />
+  <meta name="theme-color" content="#0b1f3a" />
   <meta name="robots" content="noindex,nofollow" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=JetBrains+Mono:wght@500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <!-- Keep marketing.css loaded for the official printable Nivinnya LR sheet and modal layout -->
   <link rel="stylesheet" href="/assets/marketing.css?v=light1" />
+  <link rel="stylesheet" href="/assets/profile.css?v=1" />
 </head>
-<body class="profile-shell-body">
-  <header>
-    <a href="/#home" class="header-brand" aria-label="Verified Trucks home">
-      <img src="/assets/logo-128.png" alt="" width="36" height="36" decoding="async" />
-      Verified Trucks
-    </a>
-    <nav class="site-nav" aria-label="Page">
-      <a href="/">Home</a>
-      <a href="/#book">Book truck</a>
-      <a href="/routes.html">Routes</a>
-      <a href="/profile.html" aria-current="page">Login</a>
-    </nav>
-  </header>
+<body class="vt-profile-body">
+  <header class="pf-header no-print">
+    <div class="pf-container pf-header-inner">
+      <a href="/" class="pf-brand" aria-label="Verified Trucks home">
+        <img src="/assets/logo-128.png" alt="" width="32" height="32" decoding="async" />
+        <span>Verified Trucks</span>
+      </a>
 
-  <main class="page profile-page">
-    <div id="profile-gate" class="profile-card profile-card-auth">
-      <p class="profile-kicker">Account Access</p>
-      <h1 id="gate-title">Sign in</h1>
-      <p id="gate-copy">Choose Customer or Verified Truck Partner, then continue with Google or create your locked profile.</p>
+      <nav class="pf-nav" aria-label="Primary">
+        <a href="/">Home</a>
+        <a href="/#services">Services</a>
+        <a href="/#track">Track</a>
+        <a href="/routes.html">Routes</a>
+      </nav>
 
-      <div class="login-role-switch" role="tablist" aria-label="Choose account type">
-        <button type="button" class="login-role-btn is-active" data-login-role="customer" role="tab" aria-selected="true">
-          <strong>Customer</strong>
-          <span>Book loads, track trucks &amp; LR</span>
-        </button>
-        <button type="button" class="login-role-btn" data-login-role="driver" role="tab" aria-selected="false">
-          <strong>Verified Truck Partner</strong>
-          <span>Booked trips &amp; live device GPS</span>
+      <div class="pf-header-actions">
+        <a href="/#quote" class="pf-btn-primary">Get Free Quote</a>
+        <button type="button" class="pf-menu-btn" id="pf-menu-btn" aria-label="Toggle menu" aria-expanded="false" aria-controls="pf-mobile-drawer">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h16" />
+          </svg>
         </button>
       </div>
-
-      <button type="button" class="google-btn" id="profile-google">
-        <span class="google-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="18" height="18">
-            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
-            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
-          </svg>
-        </span>
-        <span class="google-btn-label">Continue with Google</span>
-      </button>
-
-      <div class="auth-divider"><span>or create / open locked profile</span></div>
-
-      <form id="manual-profile-form" class="manual-profile-form" novalidate>
-        <p class="manual-form-hint">Enter your details once. Once saved, your name, mobile, and email stay locked to your profile.</p>
-        <div class="manual-grid-2">
-          <label>
-            <span class="field-label">Full name</span>
-            <input id="manual-name" type="text" required maxlength="80" autocomplete="name" placeholder="Your full name" />
-          </label>
-          <label>
-            <span class="field-label">Mobile number</span>
-            <input id="manual-phone" type="tel" required maxlength="10" inputmode="numeric" pattern="[0-9]{10}" autocomplete="tel" placeholder="10-digit mobile" />
-          </label>
-        </div>
-        <div class="manual-grid-2" id="manual-secondary-row">
-          <label class="manual-email-label">
-            <span class="field-label">Email ID</span>
-            <input id="manual-email" type="email" required maxlength="160" autocomplete="email" placeholder="name@example.com" />
-          </label>
-          <label id="manual-vehicle-wrap" hidden>
-            <span class="field-label">Vehicle number (optional)</span>
-            <input id="manual-vehicle" type="text" maxlength="24" placeholder="e.g. KA01AB1234" />
-          </label>
-        </div>
-        <button type="submit" class="submit-btn" id="manual-save-btn">Save &amp; lock profile</button>
-        <p id="manual-error" class="form-message" hidden></p>
-      </form>
-
-      <p id="gate-error" class="form-message" hidden></p>
     </div>
+  </header>
 
-    <div id="profile-app" class="profile-workspace" hidden>
-      <section class="dash-hero" aria-labelledby="profile-name">
-        <div class="dash-hero-main">
-          <img id="profile-avatar" class="dash-avatar" alt="" width="68" height="68" hidden />
-          <div id="profile-avatar-fallback" class="dash-avatar-fallback" aria-hidden="true">VT</div>
-          <div class="dash-hero-copy">
-            <div class="dash-role-row">
-              <span class="profile-role-pill" id="profile-role">Member</span>
-              <span class="profile-lock-pill" id="profile-lock-pill" hidden>Locked Profile</span>
+  <div class="pf-mobile-drawer no-print" id="pf-mobile-drawer" hidden>
+    <nav aria-label="Mobile navigation">
+      <a href="/">Home</a>
+      <a href="/#services">Services</a>
+      <a href="/#track">Track Shipment</a>
+      <a href="/routes.html">Operating Cities</a>
+      <a href="/about.html">About Company</a>
+    </nav>
+    <p class="pf-mobile-call">Dispatch Desk: <a href="tel:+919113265599">+91 91132 65599</a></p>
+  </div>
+
+  <main class="pf-main no-print">
+    <div class="pf-container">
+      <!-- NORMAL LOGIN GATE (SINGLE USER ACCOUNT + VERIFIED ADMIN GOOGLE SIGN-IN) -->
+      <section id="profile-gate" class="pf-auth-wrap" aria-labelledby="gate-title">
+        <div class="pf-auth-card">
+          <div class="pf-auth-visual">
+            <img
+              src="/app/src/main/res/drawable/hero_multimodal_hub_1797563584016.jpg"
+              alt="Container truck, port terminal, and cargo aircraft at golden hour"
+              width="1408"
+              height="768"
+              referrerpolicy="no-referrer"
+            />
+            <div class="pf-auth-scrim" aria-hidden="true"></div>
+            <div class="pf-auth-visual-inner">
+              <p class="pf-auth-kicker">Nivinnya Transport &amp; Logistics</p>
+              <h2>One account for every shipment and Lorry Receipt.</h2>
+              <ul class="pf-auth-points">
+                <li>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+                  <span>Follow live progress across road, courier, air, sea, and rail</span>
+                </li>
+                <li>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+                  <span>View assigned driver, vehicle number, and DL details</span>
+                </li>
+                <li>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+                  <span>Print official Lorry Receipts and GST booking records</span>
+                </li>
+              </ul>
+              <p class="pf-auth-support">24/7 Dispatch Desk · <a href="tel:+919113265599">+91 91132 65599</a></p>
             </div>
-            <h1 id="profile-name">Profile</h1>
-            <p id="profile-email" class="profile-email"></p>
+          </div>
+
+          <div class="pf-auth-panel">
+            <h1 id="gate-title">Sign in</h1>
+            <p id="gate-copy" class="pf-auth-sub">Continue with Google or enter your details to open your account.</p>
+
+            <button type="button" class="pf-google-btn" id="profile-google">
+              <span class="pf-google-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="18" height="18">
+                  <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                  <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                  <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                  <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+                </svg>
+              </span>
+              <span class="google-btn-label">Continue with Google</span>
+            </button>
+
+            <div class="pf-divider"><span>or continue with mobile &amp; email</span></div>
+
+            <form id="manual-profile-form" class="pf-auth-form" novalidate>
+              <label class="pf-field">
+                <span>Full name</span>
+                <input id="manual-name" type="text" required maxlength="80" autocomplete="name" placeholder="Enter your full name" />
+              </label>
+              <label class="pf-field">
+                <span>Mobile number</span>
+                <div class="pf-phone-wrap">
+                  <span class="pf-phone-prefix">+91</span>
+                  <input id="manual-phone" type="tel" required maxlength="10" inputmode="numeric" pattern="[0-9]{10}" autocomplete="tel" placeholder="10-digit mobile number" />
+                </div>
+              </label>
+              <label class="pf-field">
+                <span>Email ID</span>
+                <input id="manual-email" type="email" required maxlength="160" autocomplete="email" placeholder="name@company.com" />
+              </label>
+              <button type="submit" class="pf-submit-btn" id="manual-save-btn">Sign in &amp; save profile</button>
+              <p id="manual-error" class="form-message" hidden role="alert"></p>
+            </form>
+
+            <p id="gate-error" class="form-message" hidden role="alert"></p>
+
+            <p class="pf-auth-footnote">First time here? Your name, mobile, and email stay saved and locked to link all your bookings. Admin accounts sign in using Google above.</p>
+            <p class="pf-auth-quote-link">Only need a rate? <a href="/#quote">Get a free quote without signing in →</a></p>
           </div>
         </div>
-        <div class="dash-hero-actions">
-          <input id="profile-photo-file" type="file" accept="image/*" hidden />
-          <button type="button" class="text-btn" id="profile-photo-btn">Change photo</button>
-          <a class="hero-quick-link" id="hero-book-link" href="/#book" hidden>+ Book a truck</a>
-          <button type="button" class="dash-logout" id="profile-signout">Log out</button>
-        </div>
-        <p id="profile-photo-error" class="form-message error" hidden></p>
       </section>
 
-      <!-- CUSTOMER PORTAL -->
-      <section id="user-dashboard" class="portal-shell" hidden>
-        <section class="identity-strip" aria-labelledby="saved-heading">
-          <div class="identity-strip-head">
-            <div>
-              <h2 id="saved-heading">Account details</h2>
-              <p class="dash-hint" id="details-hint">Save your name, 10-digit mobile, and email ID once. After saving, these details stay locked.</p>
+      <!-- SIGNED-IN WORKSPACE -->
+      <div id="profile-app" class="pf-workspace" hidden>
+        <section class="pf-hero" id="pf-hero-card" aria-labelledby="profile-name">
+          <div class="pf-hero-main">
+            <img id="profile-avatar" class="pf-avatar" alt="" width="56" height="56" hidden />
+            <div id="profile-avatar-fallback" class="pf-avatar-fallback" aria-hidden="true">VT</div>
+            <div class="pf-hero-copy">
+              <div class="pf-hero-meta">
+                <span id="profile-role">Customer Account</span>
+                <span id="profile-lock-sep" class="pf-meta-sep" hidden aria-hidden="true">·</span>
+                <span id="profile-lock-pill" class="pf-lock-text" hidden>Verified &amp; locked</span>
+              </div>
+              <h1 id="profile-name">Account</h1>
+              <p id="profile-email" class="pf-hero-sub"></p>
             </div>
           </div>
-          <div id="profile-details" class="locked-details" hidden></div>
-          <form id="details-form" class="details-form">
-            <label>
-              <span class="field-label">Full name</span>
-              <input id="profile-fullname" name="fullName" type="text" autocomplete="name" maxlength="80" placeholder="Your name" />
-            </label>
-            <label>
-              <span class="field-label">Mobile number</span>
-              <input id="profile-phone" type="tel" maxlength="10" inputmode="numeric" pattern="[0-9]{10}" autocomplete="tel" placeholder="10-digit mobile" />
-            </label>
-            <label>
-              <span class="field-label">Email ID</span>
-              <input id="profile-email-input" type="email" maxlength="160" autocomplete="email" placeholder="name@example.com" />
-            </label>
-            <button type="submit" class="submit-btn" id="details-save">Save &amp; lock</button>
-            <p id="details-message" class="form-message" hidden></p>
-          </form>
-        </section>
-
-        <div id="customer-stats" class="kpi-grid kpi-grid-4"></div>
-
-        <section class="dash-panel" aria-labelledby="my-leads-heading">
-          <div class="portal-toolbar">
-            <div>
-              <h2 id="my-leads-heading">Posted Loads &amp; Live Vehicle Tracking</h2>
-              <p class="dash-hint">Each load card shows your shipment specs, assigned driver, DL &amp; vehicle details, live trip completion percentage, current reached point address, and Official LR.</p>
-            </div>
-            <div class="portal-toolbar-right">
-              <input type="search" id="customer-search" class="portal-search" placeholder="Search city, vehicle, driver, or LR..." aria-label="Search customer trips" />
-            </div>
+          <div class="pf-hero-actions">
+            <input id="profile-photo-file" type="file" accept="image/*" hidden />
+            <button type="button" class="pf-btn-ghost" id="profile-photo-btn">Change photo</button>
+            <a class="pf-btn-primary" id="hero-book-link" href="/#quote" hidden>+ New Quote</a>
+            <button type="button" class="pf-btn-outline" id="profile-signout">Sign out</button>
           </div>
-          <div id="customer-trip-tabs" class="seg-tabs" role="tablist" aria-label="Customer trip views"></div>
-          <div id="my-leads" class="customer-trip-list"></div>
-        </section>
-      </section>
-
-      <!-- VERIFIED TRUCK PARTNER (DRIVER) PORTAL -->
-      <section id="driver-dashboard" class="portal-shell" hidden>
-        <section class="identity-strip" aria-labelledby="driver-profile-heading">
-          <div class="identity-strip-head">
-            <div>
-              <h2 id="driver-profile-heading">Verified Truck Partner details</h2>
-              <p class="dash-hint" id="driver-details-hint">Locked partner profile used for trip dispatch and live GPS sharing.</p>
-            </div>
-          </div>
-          <div id="driver-locked-details" class="locked-details" hidden></div>
-          <form id="driver-details-form" class="details-form" hidden>
-            <label>
-              <span class="field-label">Partner name</span>
-              <input id="driver-fullname" type="text" maxlength="80" placeholder="Your full name" />
-            </label>
-            <label>
-              <span class="field-label">Mobile number</span>
-              <input id="driver-phone" type="tel" maxlength="10" inputmode="numeric" pattern="[0-9]{10}" placeholder="10-digit mobile" />
-            </label>
-            <label>
-              <span class="field-label">Vehicle number</span>
-              <input id="driver-vehicle" type="text" maxlength="24" placeholder="e.g. KA01AB1234" />
-            </label>
-            <button type="submit" class="submit-btn" id="driver-details-save">Save &amp; lock</button>
-            <p id="driver-details-message" class="form-message" hidden></p>
-          </form>
+          <p id="profile-photo-error" class="form-message error" hidden></p>
         </section>
 
-        <div id="driver-stats" class="kpi-grid kpi-grid-4"></div>
-
-        <section class="dash-panel" aria-labelledby="driver-trips-heading">
-          <div class="portal-toolbar">
-            <div>
-              <h2 id="driver-trips-heading">Booked trips cycle &amp; device GPS</h2>
-              <p class="dash-hint">Review loading/unloading site info, call site contacts, share live GPS, and mark arrival milestones.</p>
+        <!-- CUSTOMER PORTAL -->
+        <section id="user-dashboard" class="pf-portal" hidden>
+          <section class="pf-card pf-identity-card" aria-labelledby="saved-heading">
+            <div class="pf-identity-head">
+              <div>
+                <h2 id="saved-heading">Account details</h2>
+                <p class="pf-hint" id="details-hint">Save your name, 10-digit mobile, and email ID once so bookings and tracking sync automatically.</p>
+              </div>
             </div>
-          </div>
-          <div id="driver-trip-tabs" class="seg-tabs" role="tablist" aria-label="Driver trip views"></div>
-          <div id="driver-trips-list" class="driver-trip-list"></div>
+            <div id="profile-details" class="pf-locked-wrap" hidden></div>
+            <form id="details-form" class="pf-details-form">
+              <label class="pf-field">
+                <span>Full name</span>
+                <input id="profile-fullname" name="fullName" type="text" autocomplete="name" maxlength="80" placeholder="Your full name" />
+              </label>
+              <label class="pf-field">
+                <span>Mobile number</span>
+                <input id="profile-phone" type="tel" maxlength="10" inputmode="numeric" pattern="[0-9]{10}" autocomplete="tel" placeholder="10-digit mobile" />
+              </label>
+              <label class="pf-field">
+                <span>Email ID</span>
+                <input id="profile-email-input" type="email" maxlength="160" autocomplete="email" placeholder="name@example.com" />
+              </label>
+              <button type="submit" class="pf-submit-btn pf-details-save" id="details-save">Save &amp; lock</button>
+              <p id="details-message" class="form-message" hidden></p>
+            </form>
+          </section>
+
+          <div id="customer-stats" class="pf-kpi-grid pf-kpi-4"></div>
+
+          <section class="pf-card pf-board-card" aria-labelledby="my-leads-heading">
+            <div class="pf-toolbar">
+              <div>
+                <h2 id="my-leads-heading">Your Shipments &amp; Live Tracking</h2>
+                <p class="pf-hint">View shipment specs, assigned driver, vehicle &amp; DL credentials, live tracking progress, reached point address, and Lorry Receipts.</p>
+              </div>
+              <div class="pf-toolbar-controls">
+                <input type="search" id="customer-search" class="pf-search" placeholder="Search city, ref ID, vehicle, driver, or LR..." aria-label="Search shipments" />
+              </div>
+            </div>
+            <div id="customer-trip-tabs" class="pf-tabs" role="tablist" aria-label="Shipment views"></div>
+            <div id="my-leads" class="pf-trip-list"></div>
+          </section>
         </section>
-      </section>
 
-      <!-- ADMIN DISPATCH & OPERATIONS PORTAL -->
-      <section id="admin-panel" class="portal-shell" hidden>
-        <div id="admin-kpi-grid" class="kpi-grid kpi-grid-5"></div>
+        <!-- ADMIN DISPATCH & OPERATIONS PORTAL -->
+        <section id="admin-panel" class="pf-portal" hidden>
+          <div id="admin-kpi-grid" class="pf-kpi-grid pf-kpi-5"></div>
 
-        <section class="dash-panel admin-workspace-panel" aria-labelledby="admin-workspace-heading">
-          <div class="portal-toolbar">
-            <div>
-              <h2 id="admin-workspace-heading">Operations &amp; Dispatch Command</h2>
-              <p class="dash-hint">Ordered newest first · Assign driver, vehicle &amp; DL number, update trip completion percentage and current reached point address in real time, and issue Lorry Receipts.</p>
+          <section class="pf-card pf-board-card" aria-labelledby="admin-workspace-heading">
+            <div class="pf-toolbar">
+              <div>
+                <h2 id="admin-workspace-heading">Dispatch &amp; Operations</h2>
+                <p class="pf-hint">Newest first · Assign driver, vehicle &amp; DL number, update trip progress and reached address, and issue Lorry Receipts.</p>
+              </div>
+              <div class="pf-toolbar-controls">
+                <select id="admin-mode-filter" class="pf-select" aria-label="Filter by service mode">
+                  <option value="all">All modes</option>
+                  <option value="road">Road Freight</option>
+                  <option value="courier">Express Courier</option>
+                  <option value="air">Air Cargo</option>
+                  <option value="sea">Sea Freight</option>
+                  <option value="rail">Rail Freight</option>
+                  <option value="warehouse">Warehousing &amp; 3PL</option>
+                  <option value="callback">Callback Requests</option>
+                </select>
+                <input type="search" id="admin-search" class="pf-search" placeholder="Search route, phone, driver, DL, vehicle..." aria-label="Search leads" />
+                <button type="button" class="pf-tool-btn" id="admin-notif-toggle">Enable alerts</button>
+                <button type="button" class="pf-tool-btn is-accent" id="admin-mark-seen" hidden>Mark alerts read</button>
+              </div>
             </div>
-            <div class="admin-head-controls">
-              <input type="search" id="admin-search" class="portal-search" placeholder="Search route, phone, driver, DL, vehicle..." aria-label="Search leads" />
-              <button type="button" class="admin-tool-btn" id="admin-notif-toggle">Enable alerts</button>
-              <button type="button" class="admin-tool-btn" id="admin-mark-seen" hidden>Mark fresh seen</button>
-            </div>
-          </div>
 
-          <datalist id="partner-suggestions"></datalist>
+            <div id="admin-section-tabs" class="pf-tabs" role="tablist" aria-label="Admin workspace sections"></div>
+            <div id="admin-filters" class="pf-subfilters" role="tablist" aria-label="Filter leads by status" hidden></div>
 
-          <div id="admin-section-tabs" class="seg-tabs seg-tabs-primary" role="tablist" aria-label="Admin sections"></div>
-          <div id="admin-filters" class="admin-subfilters" role="tablist" aria-label="Filter leads" hidden></div>
-
-          <section id="admin-notifications" class="admin-fresh-strip" hidden aria-live="polite"></section>
-          <div id="admin-board" class="admin-board"></div>
+            <section id="admin-notifications" class="pf-fresh-strip" hidden aria-live="polite"></section>
+            <div id="admin-board" class="pf-admin-board"></div>
+          </section>
         </section>
-      </section>
+      </div>
     </div>
   </main>
+
+  <footer class="pf-footer no-print">
+    <div class="pf-container pf-footer-inner">
+      <span>© 2026 Verified Trucks · Nivinnya Transport and Logistics</span>
+      <span>Dispatch: <a href="tel:+919113265599">+91 91132 65599</a> · <a href="mailto:help@verifiedtrucks.com">help@verifiedtrucks.com</a></span>
+    </div>
+  </footer>
 
   <!-- LR GENERATOR MODAL -->
   <div id="lr-modal" class="vt-modal" hidden role="dialog" aria-modal="true" aria-labelledby="lr-modal-title">
@@ -355,7 +373,7 @@
         <p id="lr-form-msg" class="form-message" hidden></p>
         <div class="vt-modal-actions">
           <button type="button" class="admin-action-btn" data-close-modal="lr-modal">Cancel</button>
-          <button type="submit" class="submit-btn" id="lr-save-btn">Generate &amp; Send LR to Load Poster</button>
+          <button type="submit" class="submit-btn" id="lr-save-btn">Generate &amp; Send LR to Customer</button>
         </div>
       </form>
     </div>
@@ -377,31 +395,6 @@
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-  <script type="module" src="/assets/profile.js?v=futuristic2"></script>
-  <script type="module" src="/assets/i18n.js?v=home5"></script>
-  <script type="module" src="/assets/nav-auth.js?v=home5"></script>
-  <footer class="site-footer no-print">
-    <div class="footer-inner">
-      <p><strong>Verified Trucks</strong> — post a load and book a truck online in India.</p>
-      <h2 class="footer-services-title">Types of services we provide</h2>
-      <ul class="footer-services">
-        <li>Packers and movers</li>
-        <li>House shifting</li>
-        <li>Warehouse</li>
-        <li>Manufacturing hubs</li>
-        <li>Retail outlets</li>
-        <li>Commercial outlets</li>
-        <li>Inter state transfer</li>
-      </ul>
-      <nav aria-label="Footer">
-        <a href="/">Home</a>
-        <a href="/#book">Book truck</a>
-        <a href="/routes.html">Routes</a>
-        <a href="/book-truck-online.html">Book truck online</a>
-        <a href="/truck-types.html">Truck types</a>
-        <a href="/profile.html" aria-current="page">Login</a>
-      </nav>
-    </div>
-  </footer>
+  <script type="module" src="/assets/profile.js?v=redesign1"></script>
 </body>
 </html>

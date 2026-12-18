@@ -12,365 +12,776 @@
     gtag('config', 'G-KKP1PT0HRR');
   </script>
   <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-NJJVXCRN"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-  </script>
-  <title>Goods transport, logistics &amp; courier in India — Verified Trucks</title>
+  <title>Verified Trucks — Road, Air, Sea, Rail Freight &amp; Courier Logistics</title>
   <link rel="canonical" href="https://verifiedtrucks.com/" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32x32.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png" />
-  <meta name="theme-color" content="#0284c7" />
-  <meta name="description" content="Book a truck for goods transport, logistics and courier across India. GST collected and updated on freight. Live shipment tracking, 24/7 support, priority handling. Post pickup, drop, size and weight for a quote." />
-  <meta property="og:title" content="Goods transport, logistics &amp; courier — Verified Trucks" />
-  <meta property="og:description" content="Move goods across India. GST on freight, live tracking, 24/7 support and priority handling. Discuss a competitive rate with our representative." />
+  <meta name="theme-color" content="#0b1f3a" />
+  <meta name="description" content="Get instant freight quotes with no login required. Verified Trucks (Nivinnya Transport &amp; Logistics) offers Road FTL/PTL, Express Courier, Air Cargo, Sea Freight, Rail Freight, and Warehousing with GST billing, digital LR, and live tracking." />
+  <meta property="og:title" content="Verified Trucks — Road, Air, Sea, Rail Freight &amp; Courier Logistics" />
+  <meta property="og:description" content="Move cargo across India and worldwide by road, air, sea, and rail. Request a free quote in 15 minutes with zero login barrier." />
   <meta property="og:url" content="https://verifiedtrucks.com/" />
   <meta property="og:image" content="https://verifiedtrucks.com/assets/og-image.png" />
   <meta property="og:type" content="website" />
   <meta name="robots" content="index,follow" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/assets/marketing.css?v=home6" />
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=JetBrains+Mono:wght@500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/platform.css?v=1" />
 </head>
-<body class="home">
-  <canvas id="confetti"></canvas>
-  <header>
-    <a href="#home" class="header-brand" aria-label="Verified Trucks home">
-      <img src="/assets/logo-128.png" alt="" width="36" height="36" decoding="async" />
-      Verified Trucks
-    </a>
-    <nav class="site-nav" aria-label="Page">
-      <a href="#home">Home</a>
-      <a href="#book">Book truck</a>
-      <a href="/routes.html">Routes</a>
-      <a href="/profile.html">Login</a>
-    </nav>
-  </header>
+<body class="vt-platform">
+  <header class="vt-header">
+    <div class="vt-container vt-header-inner">
+      <a href="#home" class="vt-brand" aria-label="Verified Trucks home">
+        <img src="/assets/logo-128.png" alt="" width="32" height="32" decoding="async" />
+        <span>Verified Trucks</span>
+      </a>
 
-  <main class="page">
-    <section class="hero-intro" id="home">
-      <p class="hero-kicker">Goods transport · Logistics · Courier</p>
-      <h1>Move goods across India. Book a truck in minutes.</h1>
-    </section>
+      <nav class="vt-nav" aria-label="Primary">
+        <a href="#services">Services</a>
+        <a href="#rates">Rates</a>
+        <a href="#track">Track</a>
+        <a href="/routes.html">Routes</a>
+        <a href="/profile.html" data-auth-link>Login</a>
+      </nav>
 
-    <div class="booking" id="book">
-      <div class="lead-form-container">
-        <h2 id="form-heading">Book a truck</h2>
-        <form id="lead-form" novalidate>
-          <div class="form-row route-row">
-            <div class="form-step is-open" data-step="loading-location">
-            <div class="form-field">
-              <label for="loading-location">
-                <svg class="field-icon icon-load" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path d="M12 20V6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
-                  <path d="M6 11l6-6 6 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-                Loading location
-              </label>
-              <input type="text" id="loading-location" name="loadingLocation" required autocomplete="address-level2" enterkeyhint="next" placeholder="City or area" />
-            </div>
-          </div>
-            <div class="form-step is-open" data-step="unloading-location">
-            <div class="form-field">
-              <label for="unloading-location">
-                <svg class="field-icon icon-unload" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path d="M12 4v14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
-                  <path d="M18 13l-6 6-6-6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-                Unloading location
-              </label>
-              <input type="text" id="unloading-location" name="unloadingLocation" required autocomplete="address-level2" enterkeyhint="next" placeholder="City or area" />
-            </div>
-          </div>
-          </div>
-          <div class="form-row">
-            <div class="form-step is-open" data-step="size-feet">
-              <div class="form-field">
-                <label for="size-feet">
-                  <svg class="field-icon icon-size" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path d="M4 8h16M4 16h16M8 8v8M16 8v8M4 6v12M20 6v12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                  </svg>
-                  Size (feet)
-                </label>
-                <input type="number" id="size-feet" name="sizeFeet" required min="7" max="40" step="1" inputmode="numeric" enterkeyhint="next" placeholder="e.g. 10" />
-              </div>
-            </div>
-            <div class="form-step is-open" data-step="body-type">
-              <div class="form-field">
-                <label for="body-type">
-                  <svg class="field-icon icon-body" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <rect x="3" y="8" width="13" height="8" rx="1.2" stroke="currentColor" stroke-width="2"/>
-                    <path d="M16 11h3.5L21 14v2h-5v-5z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
-                    <circle cx="7.5" cy="17.5" r="1.6" fill="currentColor"/>
-                    <circle cx="17.5" cy="17.5" r="1.6" fill="currentColor"/>
-                  </svg>
-                  Open or container
-                </label>
-                <select id="body-type" name="bodyType" required>
-                  <option value="" selected disabled>Select body type</option>
-                  <option value="open">Open</option>
-                  <option value="container">Container</option>
-                </select>
-              </div>
-            </div>
-          </div>
-          <div class="form-row">
-            <div class="form-step is-open" data-step="tonnage">
-              <div class="form-field">
-                <label for="tonnage">
-                  <svg class="field-icon icon-weight" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path d="M7 10h10l-1.2 9H8.2L7 10z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
-                    <path d="M12 10V5.5a2.5 2.5 0 10-2.5 2.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                  </svg>
-                  Tonnage
-                </label>
-                <input type="number" id="tonnage" name="tonnage" required min="1" max="100" step="0.5" inputmode="decimal" enterkeyhint="next" placeholder="e.g. 9" />
-              </div>
-            </div>
-            <div class="form-step is-open" data-step="contact-phone">
-              <div class="form-field">
-                <label for="contact-phone">
-                  <svg class="field-icon icon-phone" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path d="M7 3.8h3.2l1 3.2-2 1.4a12 12 0 006.4 6.4l1.4-2 3.2 1V17c0 1.2-1 2.2-2.2 2.2C9.6 19.2 4.8 14.4 4.8 8 4.8 6.8 5.8 5.8 7 5.8V3.8z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
-                  </svg>
-                  Contact number
-                </label>
-                <input type="tel" id="contact-phone" name="contactPhone" required autocomplete="tel" inputmode="numeric" enterkeyhint="done" maxlength="10" placeholder="10-digit mobile" pattern="[0-9]{10}" />
-              </div>
-            </div>
-          </div>
-          <button type="submit" class="submit-btn" id="submit-btn">Book now</button>
-          <p id="form-message" class="form-message" role="status"></p>
-        </form>
-        <div id="booking-auth-gate" class="booking-auth-gate" hidden>
-          <p class="premium-kicker">Save requirement</p>
-          <h3>Sign in with Google to continue</h3>
-          <p class="booking-auth-copy">Save your trip to your profile to receive quotes, track vehicle assignment status, and manage your booking.</p>
-          <p id="booking-auth-summary" class="booking-auth-summary"></p>
-          <button type="button" class="google-btn" id="booking-google-btn">
-            <span class="google-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="18" height="18">
-                <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-                <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-                <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
-                <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
-              </svg>
-            </span>
-            <span class="google-btn-label">Continue with Google</span>
-          </button>
-          <button type="button" class="booking-edit-btn" id="booking-edit-btn">Edit details</button>
-          <p id="booking-auth-error" class="form-message" hidden></p>
-        </div>
-      </div>
-
-      <div id="status-card" class="status-card posted-result" hidden>
-        <article class="posted-card" aria-labelledby="posted-card-title">
-          <p class="premium-kicker">Load posted</p>
-          <h2 id="posted-card-title" class="posted-card-title">Trip details</h2>
-          <dl class="posted-facts">
-            <div>
-              <dt>From</dt>
-              <dd id="posted-from">—</dd>
-            </div>
-            <div>
-              <dt>To</dt>
-              <dd id="posted-to">—</dd>
-            </div>
-            <div>
-              <dt>Distance</dt>
-              <dd id="posted-distance">—</dd>
-            </div>
-            <div>
-              <dt>Travel time</dt>
-              <dd id="posted-time">—</dd>
-            </div>
-            <div>
-              <dt>Size</dt>
-              <dd id="posted-size">—</dd>
-            </div>
-            <div>
-              <dt>Weight</dt>
-              <dd id="posted-weight">—</dd>
-            </div>
-          </dl>
-        </article>
-        <aside class="posted-quote" aria-live="polite">
-          <div class="bolt-wrap" aria-hidden="true">
-            <svg class="bolt-icon" viewBox="0 0 64 96" fill="none">
-              <defs>
-                <linearGradient id="bolt-fill" x1="18" y1="4" x2="48" y2="92" gradientUnits="userSpaceOnUse">
-                  <stop stop-color="#38bdf8"/>
-                  <stop offset="0.45" stop-color="#60a5fa"/>
-                  <stop offset="1" stop-color="#fbbf24"/>
-                </linearGradient>
-              </defs>
-              <path fill="url(#bolt-fill)" d="M38.2 3.2 8.6 52.4c-.9 1.5.2 3.4 2 3.4h16.4L14.4 92.2c-1.2 2.1 1.5 4.1 3.3 2.5L56.8 42.8c1.1-1.1.3-3-1.3-3H37.8L41.8 5.6c.5-2.1-2.2-3.4-3.6-2.4Z"/>
-            </svg>
-          </div>
-          <div class="posted-quote-copy">
-            <h2 id="status-title">Preparing Quote</h2>
-            <p id="status-copy">Vehicle will be assigned shortly post Confirmation</p>
-            <a class="posted-profile-link" href="/profile.html">View in profile &amp; track status</a>
-          </div>
-        </aside>
-      </div>
-
-      <div class="booking-stage" id="booking-stage">
-        <div class="preview" id="truck-preview">
-          <div class="truck-stage">
-            <img id="truck-image" class="truck-image is-route-art" src="/src/assets/images/bangalore_hyderabad_route_map.jpg" alt="Route map illustration showing truck headed from Bangalore green pin toward Hyderabad red X destination" width="1376" height="768" fetchpriority="high" referrerpolicy="no-referrer" />
-          </div>
-        </div>
+      <div class="vt-header-actions">
+        <a href="#quote" class="vt-btn-primary">Get Free Quote</a>
+        <button type="button" class="vt-menu-btn" id="vt-menu-btn" aria-label="Toggle menu" aria-expanded="false" aria-controls="vt-mobile-drawer">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h16" />
+          </svg>
+        </button>
       </div>
     </div>
+  </header>
 
-    <section class="booking-highlights" aria-label="Why customers book with us">
-      <ul class="lead-promises">
-        <li>
-          <h3>GST on freight</h3>
-          <p>GST tax is collected and updated on the freight invoice for every trip.</p>
-        </li>
-        <li>
-          <h3>Live tracking</h3>
-          <p>Real-time tracking of the shipment from loading to unloading.</p>
-        </li>
-        <li>
-          <h3>24/7 support</h3>
-          <p>Customer support around the clock while your goods are on the road.</p>
-        </li>
-        <li>
-          <h3>Priority handling</h3>
-          <p>Priority handling for time-sensitive goods, courier and part loads.</p>
-        </li>
-      </ul>
+  <div class="vt-mobile-drawer" id="vt-mobile-drawer" hidden>
+    <nav aria-label="Mobile navigation">
+      <a href="#services">Services</a>
+      <a href="#rates">Rates &amp; Fleet</a>
+      <a href="#track">Track Shipment</a>
+      <a href="/routes.html">Operating Cities</a>
+      <a href="/about.html">About Company</a>
+      <a href="/profile.html" data-auth-link>Login / Profile</a>
+    </nav>
+    <p class="vt-mobile-call">24/7 Dispatch Desk: <a href="tel:+919113265599">+91 91132 65599</a></p>
+  </div>
+
+  <main>
+    <!-- HERO & MULTI-MODAL INSTANT QUOTE ENGINE -->
+    <section class="vt-hero" id="home">
+      <div class="vt-hero-bg" aria-hidden="true">
+        <img
+          src="/app/src/main/res/drawable/hero_multimodal_hub_1797563584016.jpg"
+          alt="Container truck, deep-sea port cranes, cargo ship, and departing air freighter at golden hour"
+          width="1408"
+          height="768"
+          fetchpriority="high"
+          referrerpolicy="no-referrer"
+        />
+      </div>
+      <div class="vt-hero-scrim" aria-hidden="true"></div>
+
+      <div class="vt-container vt-hero-grid">
+        <div class="vt-hero-copy">
+          <p class="vt-hero-kicker">Nivinnya Transport &amp; Logistics · GST &amp; UDYAM Registered</p>
+          <h1 class="vt-hero-title">Move freight across India and worldwide — by road, air, sea, and rail.</h1>
+          <p class="vt-hero-lead">Book full trucks, part loads, express couriers, domestic or international air and ocean cargo, rail freight, and warehousing. Every move includes GST-compliant billing, official digital LR, and live tracking.</p>
+
+          <div class="vt-hero-direct">
+            <a href="tel:+919113265599" class="vt-direct-link">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+              </svg>
+              Call dispatch: +91 91132 65599
+            </a>
+            <a href="https://wa.me/919113265599?text=Hello%20Verified%20Trucks%2C%20I%20would%20like%20a%20freight%20quote." target="_blank" rel="noopener noreferrer" class="vt-direct-link is-wa">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+              </svg>
+              WhatsApp for instant rate
+            </a>
+          </div>
+
+          <dl class="vt-hero-facts">
+            <div>
+              <dt>6 Modes</dt>
+              <dd>Road, Air, Sea, Rail, Courier &amp; 3PL</dd>
+            </div>
+            <div>
+              <dt>15 Min</dt>
+              <dd>Target quote callback window</dd>
+            </div>
+            <div>
+              <dt>7–40 ft</dt>
+              <dd>Open, container &amp; trailer fleet</dd>
+            </div>
+            <div>
+              <dt>100% GST</dt>
+              <dd>Digital LR, e-way bill &amp; POD</dd>
+            </div>
+          </dl>
+        </div>
+
+        <!-- Quote Widget (also targeted by legacy #book links) -->
+        <div class="vt-quote-card" id="quote" data-anchor-book>
+          <span id="book" class="vt-sr-only" aria-hidden="true"></span>
+          <div id="vt-quote-form-wrap">
+            <div class="vt-quote-head">
+              <h2>Get a Free Freight Quote</h2>
+              <p>No login required · Confirmed rate shared via call &amp; WhatsApp</p>
+            </div>
+
+            <div class="vt-mode-tabs" role="tablist" aria-label="Transport mode">
+              <button type="button" class="vt-mode-tab is-active" role="tab" aria-selected="true" data-mode="road">Road</button>
+              <button type="button" class="vt-mode-tab" role="tab" aria-selected="false" data-mode="courier">Courier</button>
+              <button type="button" class="vt-mode-tab" role="tab" aria-selected="false" data-mode="air">Air</button>
+              <button type="button" class="vt-mode-tab" role="tab" aria-selected="false" data-mode="sea">Sea</button>
+              <button type="button" class="vt-mode-tab" role="tab" aria-selected="false" data-mode="rail">Rail</button>
+              <button type="button" class="vt-mode-tab" role="tab" aria-selected="false" data-mode="warehouse">Storage</button>
+            </div>
+
+            <form id="vt-quote-form" class="vt-form-stack" novalidate>
+              <div class="vt-form-grid" id="q-route-grid">
+                <div class="vt-field form-field">
+                  <label for="q-origin" id="q-origin-label">Pickup city or area</label>
+                  <input type="text" id="q-origin" name="origin" required autocomplete="off" placeholder="e.g. Bangalore" />
+                </div>
+                <div class="vt-field form-field" id="q-dest-field">
+                  <label for="q-destination" id="q-dest-label">Delivery city or area</label>
+                  <input type="text" id="q-destination" name="destination" required autocomplete="off" placeholder="e.g. Hyderabad" />
+                </div>
+              </div>
+
+              <!-- Road fields -->
+              <div class="vt-form-stack" data-mode-panel="road">
+                <div class="vt-subtoggle" role="group" aria-label="Road load type">
+                  <button type="button" class="is-active" data-road-type="FTL">Full Truck (FTL)</button>
+                  <button type="button" data-road-type="PTL">Part Load (PTL)</button>
+                </div>
+                <div class="vt-form-grid is-three" id="q-road-specs">
+                  <div class="vt-field" id="q-road-size-wrap">
+                    <label for="q-road-size">Truck size</label>
+                    <select id="q-road-size" name="sizeFeet">
+                      <option value="">Need advice</option>
+                      <option value="7">7 ft (0.75 T)</option>
+                      <option value="10">8–10 ft (2 T)</option>
+                      <option value="14" selected>14 ft (4 T)</option>
+                      <option value="17">17 ft (6 T)</option>
+                      <option value="20">20 ft (9 T)</option>
+                      <option value="22">22 ft (10 T)</option>
+                      <option value="32">32 ft (15 T)</option>
+                      <option value="40">40 ft Trailer</option>
+                    </select>
+                  </div>
+                  <div class="vt-field" id="q-road-body-wrap">
+                    <label for="q-road-body">Body type</label>
+                    <select id="q-road-body" name="bodyType">
+                      <option value="container" selected>Container</option>
+                      <option value="open">Open</option>
+                      <option value="trailer">Trailer</option>
+                    </select>
+                  </div>
+                  <div class="vt-field">
+                    <label for="q-road-weight" id="q-road-weight-label">Weight (T)</label>
+                    <input type="text" id="q-road-weight" name="roadWeight" inputmode="decimal" placeholder="Optional" />
+                  </div>
+                </div>
+              </div>
+
+              <!-- Courier fields -->
+              <div class="vt-form-grid is-three" data-mode-panel="courier" hidden>
+                <div class="vt-field">
+                  <label for="q-courier-speed">Delivery speed</label>
+                  <select id="q-courier-speed">
+                    <option value="Express Air">Express Air (1–2d)</option>
+                    <option value="Surface">Surface (3–6d)</option>
+                  </select>
+                </div>
+                <div class="vt-field">
+                  <label for="q-courier-weight">Weight (kg)</label>
+                  <input type="number" id="q-courier-weight" min="0.5" max="2000" step="0.5" inputmode="decimal" placeholder="e.g. 5" />
+                </div>
+                <div class="vt-field">
+                  <label for="q-courier-pkgs">Boxes / parcels</label>
+                  <input type="number" id="q-courier-pkgs" min="1" max="500" inputmode="numeric" placeholder="e.g. 1" />
+                </div>
+              </div>
+
+              <!-- Air cargo fields -->
+              <div class="vt-form-grid is-three" data-mode-panel="air" hidden>
+                <div class="vt-field">
+                  <label for="q-air-scope">Route scope</label>
+                  <select id="q-air-scope">
+                    <option value="Domestic Air">Domestic</option>
+                    <option value="International Air">International</option>
+                  </select>
+                </div>
+                <div class="vt-field">
+                  <label for="q-air-weight">Weight (kg)</label>
+                  <input type="number" id="q-air-weight" min="1" max="50000" step="1" inputmode="decimal" placeholder="e.g. 120" />
+                </div>
+                <div class="vt-field">
+                  <label for="q-air-service">Handover</label>
+                  <select id="q-air-service">
+                    <option value="Door to Door">Door to Door</option>
+                    <option value="Airport to Airport">Airport to Airport</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Sea freight fields -->
+              <div class="vt-form-grid" data-mode-panel="sea" hidden>
+                <div class="vt-field">
+                  <label for="q-sea-type">Container / load type</label>
+                  <select id="q-sea-type">
+                    <option value="FCL 20 ft">FCL — 20 ft Container</option>
+                    <option value="FCL 40 ft">FCL — 40 ft Container</option>
+                    <option value="LCL Shared">LCL — Shared Container</option>
+                  </select>
+                </div>
+                <div class="vt-field">
+                  <label for="q-sea-qty">Weight (MT) or CBM</label>
+                  <input type="text" id="q-sea-qty" placeholder="e.g. 8 MT or 6 CBM" />
+                </div>
+              </div>
+
+              <!-- Rail freight fields -->
+              <div class="vt-form-grid" data-mode-panel="rail" hidden>
+                <div class="vt-field">
+                  <label for="q-rail-type">Rail service</label>
+                  <select id="q-rail-type">
+                    <option value="Intermodal Container">Intermodal Container</option>
+                    <option value="Rail Parcel / Bulk">Rail Parcel / Bulk</option>
+                  </select>
+                </div>
+                <div class="vt-field">
+                  <label for="q-rail-weight">Approx. weight (MT)</label>
+                  <input type="number" id="q-rail-weight" min="0.5" max="10000" step="0.5" inputmode="decimal" placeholder="e.g. 15" />
+                </div>
+              </div>
+
+              <!-- Warehouse / 3PL fields -->
+              <div class="vt-form-grid" data-mode-panel="warehouse" hidden>
+                <div class="vt-field">
+                  <label for="q-wh-type">Service needed</label>
+                  <select id="q-wh-type">
+                    <option value="Warehouse Storage">Warehouse Storage</option>
+                    <option value="3PL Fulfillment">3PL &amp; Fulfillment</option>
+                    <option value="Packers & Movers">Packers &amp; Movers</option>
+                  </select>
+                </div>
+                <div class="vt-field">
+                  <label for="q-wh-size">Space / move size</label>
+                  <select id="q-wh-size">
+                    <option value="Under 1,000 sq ft">Under 1,000 sq ft</option>
+                    <option value="1,000–5,000 sq ft">1,000–5,000 sq ft</option>
+                    <option value="5,000+ sq ft">5,000+ sq ft</option>
+                    <option value="1–2 BHK / Small Office">1–2 BHK / Small Office</option>
+                    <option value="3+ BHK / Factory Shift">3+ BHK / Factory Shift</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="vt-field">
+                <label for="q-phone">Your 10-digit mobile number (for quote)</label>
+                <div class="vt-phone-wrap">
+                  <span class="vt-phone-prefix">+91</span>
+                  <input type="tel" id="q-phone" name="contactPhone" required inputmode="numeric" maxlength="10" autocomplete="tel" placeholder="Enter 10-digit mobile number" />
+                </div>
+              </div>
+
+              <button type="button" class="vt-more-toggle" id="q-more-toggle" aria-expanded="false" aria-controls="q-more-fields">+ Add name, company or pickup date (optional)</button>
+
+              <div class="vt-form-grid" id="q-more-fields" hidden>
+                <div class="vt-field">
+                  <label for="q-name">Your name</label>
+                  <input type="text" id="q-name" maxlength="80" placeholder="Optional" />
+                </div>
+                <div class="vt-field">
+                  <label for="q-company">Company name</label>
+                  <input type="text" id="q-company" maxlength="100" placeholder="Optional" />
+                </div>
+                <div class="vt-field">
+                  <label for="q-commodity">Goods / cargo type</label>
+                  <input type="text" id="q-commodity" maxlength="100" placeholder="e.g. Machinery, cartons" />
+                </div>
+                <div class="vt-field">
+                  <label for="q-date">Preferred pickup date</label>
+                  <input type="date" id="q-date" />
+                </div>
+              </div>
+
+              <div class="vt-estimate-bar" id="q-estimate" hidden aria-live="polite">
+                <div class="vt-estimate-route">
+                  <strong id="q-est-summary">—</strong>
+                  <span id="q-est-transit">—</span>
+                </div>
+                <div class="vt-estimate-price">
+                  <strong id="q-est-range">—</strong>
+                  <span>Indicative estimate</span>
+                </div>
+              </div>
+
+              <p id="q-msg" class="vt-form-msg" hidden role="alert"></p>
+
+              <button type="submit" class="vt-submit-btn" id="q-submit-btn">
+                Get Free Quote in 15 Mins
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M5 12h14M13 5l7 7-7 7" />
+                </svg>
+              </button>
+              <p class="vt-quote-note">Zero obligation · Official LR &amp; GST invoice · Your number stays private</p>
+            </form>
+          </div>
+
+          <!-- Instant Confirmation State -->
+          <div id="vt-quote-success" hidden aria-live="polite">
+            <div class="vt-success-head">
+              <div class="vt-success-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20 6 9 17l-5-5" />
+                </svg>
+              </div>
+              <div>
+                <h3>Quote Request Received</h3>
+                <p>Our dispatch coordinator is reviewing your shipment and will call you shortly with a confirmed rate.</p>
+              </div>
+            </div>
+
+            <div class="vt-ref-box">
+              <div>
+                <span>Tracking reference ID</span>
+                <strong id="qs-code">VT-000000</strong>
+              </div>
+              <button type="button" class="vt-copy-btn" id="qs-copy-btn">Copy ID</button>
+            </div>
+
+            <dl class="vt-summary-dl">
+              <div><dt>Mode</dt><dd id="qs-mode">—</dd></div>
+              <div><dt>Mobile</dt><dd class="vt-num" id="qs-phone">—</dd></div>
+              <div><dt>From</dt><dd id="qs-from">—</dd></div>
+              <div><dt>To</dt><dd id="qs-to">—</dd></div>
+              <div><dt>Cargo / Specs</dt><dd id="qs-specs">—</dd></div>
+              <div><dt>Est. Range / Transit</dt><dd id="qs-est">—</dd></div>
+            </dl>
+
+            <div class="vt-success-actions">
+              <a href="#" id="qs-wa-link" target="_blank" rel="noopener noreferrer" class="vt-btn-wa">Send Details on WhatsApp for Faster Quote</a>
+              <a href="tel:+919113265599" class="vt-btn-outline">Call Dispatch Desk: +91 91132 65599</a>
+            </div>
+
+            <div class="vt-success-links">
+              <button type="button" class="vt-link-btn" id="qs-new-btn">Post another shipment</button>
+              <a href="/profile.html" id="qs-profile-link">Track in Profile →</a>
+            </div>
+          </div>
+        </div>
+      </div>
     </section>
 
-    <section class="why" id="why">
-      <p class="section-kicker">Goods · logistics · courier</p>
-      <h2>What customers use this site for</h2>
-      <p class="why-intro">Post one trip for goods transport, logistics or courier. We match a truck, share GST-ready freight, live tracking and 24/7 support. Want a competitive or economical rate? Talk to the representative after you post.</p>
-      <div class="why-features why-choose-cards">
-        <article class="why-card">
-          <span class="why-num">01</span>
-          <h3>Tell us the trip</h3>
-          <p>Pickup, drop, feet, open or container, model, tonnage, and your mobile. The form does not change — fill what you already use.</p>
-        </article>
-        <article class="why-card">
-          <span class="why-num">02</span>
-          <h3>See the route, then the truck</h3>
-          <p>Trucks scroll while you enter pickup and drop. The map appears after distance and time, then the matching vehicle when you type size.</p>
-        </article>
-        <article class="why-card">
-          <span class="why-num">03</span>
-          <h3>GST, tracking and support</h3>
-          <p>GST is collected and updated on the freight. You get real-time shipment tracking, 24/7 customer support and priority handling of goods.</p>
-        </article>
-        <article class="why-card">
-          <span class="why-num">04</span>
-          <h3>Paperwork stays with the trip</h3>
-          <p>Bilty, POD, invoice, GST and e-way bill stay between you and the running vehicle, as Indian road freight usually requires.</p>
-        </article>
+    <!-- INLINE LIVE SHIPMENT TRACKER -->
+    <section class="vt-track-band" id="track" aria-label="Track shipment">
+      <div class="vt-container">
+        <form class="vt-track-form" id="vt-track-form" novalidate>
+          <label for="t-query" class="vt-track-label">Track your shipment</label>
+          <input type="text" id="t-query" name="q" maxlength="64" placeholder="Enter Tracking ID (e.g. VT-84K29M), LR number, or 10-digit mobile" />
+          <button type="submit" class="vt-track-btn" id="t-submit-btn">Track Shipment</button>
+        </form>
+        <div class="vt-track-results" id="t-results" hidden aria-live="polite"></div>
       </div>
-      <div class="home-services">
-        <h2>Logistics and courier services</h2>
-        <p class="home-services-intro">Full truck, part load and courier-style moves for manufacturing hubs, warehouses, retail, commercial outlets, packers and movers, and interstate transfer.</p>
-        <ul class="home-service-grid">
-          <li>Goods transport</li>
-          <li>Logistics</li>
-          <li>Courier and part load</li>
-          <li>Packers and movers</li>
-          <li>Warehouse to outlet</li>
-          <li>Interstate transfer</li>
-        </ul>
+    </section>
+
+    <!-- MULTI-MODAL SERVICES ASYMMETRIC BENTO -->
+    <section class="vt-section" id="services">
+      <div class="vt-container">
+        <div class="vt-section-head">
+          <div>
+            <p class="vt-section-kicker">End-to-end freight capabilities</p>
+            <h2 class="vt-section-title">One logistics partner for every freight mode</h2>
+            <p class="vt-section-sub">Ship a single parcel across town or a 40 ft container overseas — one dispatch desk, verified carriers, GST invoicing, and transparent tracking.</p>
+          </div>
+          <a href="/truck-types.html" class="vt-section-link">Explore truck dimensions →</a>
+        </div>
+
+        <div class="vt-bento">
+          <!-- 01 Road Freight (span 2) -->
+          <article class="vt-svc-card is-span-2">
+            <div class="vt-svc-media">
+              <img
+                src="/app/src/main/res/drawable/service_road_fleet_1797563585383.jpg"
+                alt="Modern white enclosed container cargo trucks driving along an expressway"
+                width="1200"
+                height="900"
+                loading="lazy"
+                referrerpolicy="no-referrer"
+              />
+            </div>
+            <div class="vt-svc-body">
+              <span class="vt-svc-num">01. Road Freight</span>
+              <h3>Full Truck Load (FTL) &amp; Part Load (PTL)</h3>
+              <p class="vt-svc-specs">7 ft to 40 ft · Open, Container &amp; Trailer · Pan-India</p>
+              <p class="vt-svc-desc">Dedicated vehicles from Tata Ace to 32 ft multi-axle containers and 40 ft trailers, plus economical shared-load options for 100 kg–3 T commercial consignments. Issued with official Nivinnya LR and live route progress.</p>
+              <button type="button" class="vt-svc-cta" data-select-mode="road">Quote Road Freight →</button>
+            </div>
+          </article>
+
+          <!-- 02 Express Courier (navy anchor card — no duplicate image) -->
+          <article class="vt-svc-card is-navy">
+            <div class="vt-svc-body">
+              <span class="vt-svc-num">02. Express Courier &amp; Parcel</span>
+              <h3>Fast B2B &amp; D2C parcel delivery</h3>
+              <p class="vt-svc-specs">0.5 kg to 500 kg · Doorstep pickup · POD</p>
+              <p class="vt-svc-desc">Priority handling for urgent documents, spare parts, samples, and multi-box commercial cartons with reliable air and surface options.</p>
+              <ul class="vt-courier-list">
+                <li><span>Metro Same-Day / Next-Day</span><strong>12–24 hrs</strong></li>
+                <li><span>Domestic Express Air</span><strong>1–2 days</strong></li>
+                <li><span>Economy Surface Parcel</span><strong>3–6 days</strong></li>
+                <li><span>Minimum parcel weight</span><strong>0.5 kg</strong></li>
+              </ul>
+              <button type="button" class="vt-svc-cta" data-select-mode="courier">Quote Express Courier →</button>
+            </div>
+          </article>
+
+          <!-- 03 Air Cargo -->
+          <article class="vt-svc-card">
+            <div class="vt-svc-media">
+              <img
+                src="/app/src/main/res/drawable/service_air_cargo_1797563584332.jpg"
+                alt="Wide-body cargo freighter aircraft being loaded with aluminum containers at dawn"
+                width="1200"
+                height="900"
+                loading="lazy"
+                referrerpolicy="no-referrer"
+              />
+            </div>
+            <div class="vt-svc-body">
+              <span class="vt-svc-num">03. Air Freight</span>
+              <h3>Domestic &amp; International Air Cargo</h3>
+              <p class="vt-svc-specs">Airport-to-Airport · Door-to-Door · Urgent</p>
+              <p class="vt-svc-desc">Time-critical air freight for pharma, electronics, automotive spares, and export orders with AWB booking and customs documentation support.</p>
+              <button type="button" class="vt-svc-cta" data-select-mode="air">Quote Air Cargo →</button>
+            </div>
+          </article>
+
+          <!-- 04 Sea Freight -->
+          <article class="vt-svc-card">
+            <div class="vt-svc-media">
+              <img
+                src="/app/src/main/res/drawable/service_sea_freight_1797563586848.jpg"
+                alt="Aerial view of a container ship moored beside gantry cranes at a deep-sea port"
+                width="1200"
+                height="900"
+                loading="lazy"
+                referrerpolicy="no-referrer"
+              />
+            </div>
+            <div class="vt-svc-body">
+              <span class="vt-svc-num">04. Sea &amp; Ocean Freight</span>
+              <h3>FCL Containers &amp; LCL Consolidation</h3>
+              <p class="vt-svc-specs">20 ft / 40 ft FCL · LCL · Export &amp; Import</p>
+              <p class="vt-svc-desc">Cost-effective ocean shipping from Nhava Sheva, Chennai, Mundra, and Tuticorin to global trade hubs with port drayage and clearance coordination.</p>
+              <button type="button" class="vt-svc-cta" data-select-mode="sea">Quote Sea Freight →</button>
+            </div>
+          </article>
+
+          <!-- 05 Rail Freight -->
+          <article class="vt-svc-card">
+            <div class="vt-svc-media">
+              <img
+                src="/app/src/main/res/drawable/service_rail_freight_1797563587772.jpg"
+                alt="Double-stack intermodal container freight train moving on electrified railway tracks"
+                width="1200"
+                height="900"
+                loading="lazy"
+                referrerpolicy="no-referrer"
+              />
+            </div>
+            <div class="vt-svc-body">
+              <span class="vt-svc-num">05. Rail Freight</span>
+              <h3>Intermodal Container &amp; Bulk Rail</h3>
+              <p class="vt-svc-specs">Long-haul · Weather-safe · Economical</p>
+              <p class="vt-svc-desc">Predictable long-distance rail movement across major Indian freight corridors with first-mile and last-mile road pickup included.</p>
+              <button type="button" class="vt-svc-cta" data-select-mode="rail">Quote Rail Freight →</button>
+            </div>
+          </article>
+
+          <!-- 06 Warehousing & Relocation (wide split) -->
+          <article class="vt-svc-card is-wide-split">
+            <div class="vt-svc-body">
+              <span class="vt-svc-num">06. Warehousing, 3PL &amp; Relocation</span>
+              <h3>Storage, Fulfillment &amp; Packers and Movers</h3>
+              <p class="vt-svc-specs">Short &amp; Long-term Storage · B2B Dispatch · Home &amp; Office Shifting</p>
+              <p class="vt-svc-desc">Need staging space near industrial hubs, regional distribution, palletized storage, or safe interstate relocation for offices and households? We combine clean storage, packing teams, and last-mile delivery under one contract.</p>
+              <button type="button" class="vt-svc-cta" data-select-mode="warehouse">Request Storage or Shifting Quote →</button>
+            </div>
+            <div class="vt-svc-media">
+              <img
+                src="/app/src/main/res/drawable/service_courier_warehouse_1797563587413.jpg"
+                alt="Logistics coordinator scanning a parcel inside a bright modern warehouse fulfillment hub"
+                width="1200"
+                height="900"
+                loading="lazy"
+                referrerpolicy="no-referrer"
+              />
+            </div>
+          </article>
+        </div>
       </div>
-      <aside class="price-note">
-        <h2>Competitive and economical rates</h2>
-        <p>If you want a very competitive or economical price, discuss it with our representative after you post the load. Quote and GST details come on your number. Help: <a href="mailto:help@verifiedtrucks.com">help@verifiedtrucks.com</a></p>
-      </aside>
-      <div class="cta-row why-cta">
-        <a class="cta-btn" href="#book">Post a load</a>
-        <a class="cta-btn cta-btn-secondary" href="/routes.html">Cities we operate</a>
+    </section>
+
+    <!-- POPULAR CORRIDORS & FLEET GUIDE -->
+    <section class="vt-section is-white" id="rates">
+      <div class="vt-container">
+        <div class="vt-section-head">
+          <div>
+            <p class="vt-section-kicker">Transparent planning guide</p>
+            <h2 class="vt-section-title">Popular routes, trade lanes &amp; fleet</h2>
+            <p class="vt-section-sub">Select any lane or truck below to pre-fill the quote form instantly — just add your mobile number to get today’s confirmed rate.</p>
+          </div>
+          <a href="/routes.html" class="vt-section-link">View all operating cities →</a>
+        </div>
+
+        <div class="vt-filter-bar" role="tablist" aria-label="Rate guide category">
+          <button type="button" class="vt-filter-btn is-active" role="tab" aria-selected="true" data-rate-tab="road">Road Corridors</button>
+          <button type="button" class="vt-filter-btn" role="tab" aria-selected="false" data-rate-tab="air">Air Lanes</button>
+          <button type="button" class="vt-filter-btn" role="tab" aria-selected="false" data-rate-tab="sea">Sea Routes</button>
+          <button type="button" class="vt-filter-btn" role="tab" aria-selected="false" data-rate-tab="rail">Rail Corridors</button>
+          <button type="button" class="vt-filter-btn" role="tab" aria-selected="false" data-rate-tab="fleet">Truck Fleet</button>
+        </div>
+
+        <div class="vt-table-wrap" id="vt-rate-table-wrap"></div>
+        <p class="vt-table-note">Indicative ranges shown for planning. Final freight depends on cargo nature, loading/unloading point, weight, and seasonal capacity — always confirmed before dispatch.</p>
+      </div>
+    </section>
+
+    <!-- HOW IT WORKS & VERIFIED CREDENTIALS -->
+    <section class="vt-section" id="how">
+      <div class="vt-container">
+        <div class="vt-section-head">
+          <div>
+            <p class="vt-section-kicker">Simple, accountable workflow</p>
+            <h2 class="vt-section-title">From quote request to verified delivery</h2>
+          </div>
+        </div>
+
+        <div class="vt-steps-grid">
+          <div class="vt-step-item">
+            <span class="vt-step-num">01</span>
+            <h3>Share route &amp; mode</h3>
+            <p>Enter pickup, drop, and your 10-digit mobile number. No sign-up wall or lengthy onboarding required to receive a quote.</p>
+          </div>
+          <div class="vt-step-item">
+            <span class="vt-step-num">02</span>
+            <h3>Confirm quote in 15 mins</h3>
+            <p>Our Bangalore dispatch desk calls and messages you a clear, competitive freight quote with no hidden surprises.</p>
+          </div>
+          <div class="vt-step-item">
+            <span class="vt-step-num">03</span>
+            <h3>Pickup, e-way bill &amp; LR</h3>
+            <p>Driver name, mobile, vehicle number, and DL details are assigned. Official Nivinnya Lorry Receipt and GST paperwork stay attached.</p>
+          </div>
+          <div class="vt-step-item">
+            <span class="vt-step-num">04</span>
+            <h3>Live tracking &amp; POD</h3>
+            <p>Monitor journey completion percentage and current reached checkpoints from the homepage or your customer profile.</p>
+          </div>
+        </div>
+
+        <div class="vt-trust-split">
+          <div>
+            <h3>Registered, compliant, and accountable</h3>
+            <p>Verified Trucks is operated by <strong>Nivinnya Transport and Logistics</strong>, a registered Indian transport entity headquartered in Bangalore. Every commercial shipment is backed by proper tax documentation.</p>
+            <dl class="vt-cred-grid">
+              <div><dt>Legal Entity</dt><dd>Nivinnya Transport &amp; Logistics</dd></div>
+              <div><dt>GSTIN</dt><dd class="vt-mono">29GJUPD9836C1ZL</dd></div>
+              <div><dt>UDYAM Registration</dt><dd class="vt-mono">UDYAM-KR-02-0125116</dd></div>
+              <div><dt>Documentation</dt><dd>Digital LR, GST Invoice, E-Way Bill</dd></div>
+              <div><dt>Head Office</dt><dd>Attibele, Sarjapur Rd, Bangalore</dd></div>
+              <div><dt>Dispatch Support</dt><dd>24/7 Phone &amp; WhatsApp Desk</dd></div>
+            </dl>
+          </div>
+          <div>
+            <h3>Industries we serve</h3>
+            <p>We handle one-off dispatches as carefully as recurring monthly B2B lanes across India’s core commercial sectors.</p>
+            <ul class="vt-ind-list">
+              <li>Manufacturing &amp; Machinery</li>
+              <li>E-Commerce &amp; D2C Brands</li>
+              <li>FMCG &amp; Retail Distribution</li>
+              <li>Automotive &amp; Spare Parts</li>
+              <li>Pharma &amp; Healthcare</li>
+              <li>Electronics &amp; Appliances</li>
+              <li>Textiles &amp; Garments</li>
+              <li>Construction &amp; Steel</li>
+            </ul>
+            <a href="/about.html" class="vt-section-link">Read more about our company →</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- INSTANT CALLBACK & CORPORATE RATE CARD BAND -->
+    <section class="vt-callback-band" id="callback">
+      <div class="vt-container vt-callback-grid">
+        <div>
+          <h2>Need an urgent rate or monthly B2B contract?</h2>
+          <p>Leave your mobile number and a senior coordinator from our dispatch desk will call you back with dedicated lane pricing or a custom rate card.</p>
+        </div>
+        <form class="vt-callback-form" id="vt-callback-form" novalidate>
+          <input type="text" id="cb-name" maxlength="80" placeholder="Your name or company (optional)" aria-label="Your name or company" />
+          <select id="cb-service" aria-label="Service needed">
+            <option value="Road Freight">Road Freight (FTL / PTL)</option>
+            <option value="Express Courier">Express Courier / Parcel</option>
+            <option value="Air Cargo">Air Freight / Cargo</option>
+            <option value="Sea Freight">Sea Freight (FCL / LCL)</option>
+            <option value="Rail Freight">Rail Freight</option>
+            <option value="Warehousing / 3PL">Warehousing / 3PL / Shifting</option>
+            <option value="Monthly B2B Contract">Monthly B2B Rate Contract</option>
+          </select>
+          <input type="tel" id="cb-phone" required inputmode="numeric" maxlength="10" placeholder="10-digit mobile number" aria-label="10-digit mobile number" />
+          <button type="submit" class="vt-callback-submit" id="cb-submit-btn">Request Callback</button>
+          <p id="cb-msg" class="vt-callback-msg" hidden role="status"></p>
+        </form>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="vt-section is-white" id="faq">
+      <div class="vt-container vt-faq-grid">
+        <div>
+          <p class="vt-section-kicker">Common questions</p>
+          <h2 class="vt-section-title">Everything you need to know before shipping</h2>
+          <p class="vt-section-sub">Still unsure which truck size or mode fits your cargo? Call us on <a href="tel:+919113265599" class="vt-section-link">+91 91132 65599</a> and we will size it for you.</p>
+        </div>
+        <div class="vt-faq-list">
+          <details open>
+            <summary>How fast will I get a confirmed freight quote?</summary>
+            <p>Our quote form shows an instant indicative range as soon as you enter pickup and drop. Our dispatch coordinator targets a callback and WhatsApp confirmation within 15 minutes during active hours — with no account login required.</p>
+          </details>
+          <details>
+            <summary>Do you provide GST invoices and an official Lorry Receipt (LR)?</summary>
+            <p>Yes. GST is applied and documented cleanly on every freight invoice under Nivinnya Transport and Logistics (GSTIN 29GJUPD9836C1ZL). Once a vehicle is assigned, our team generates a digital, printable Lorry Receipt (LR) delivered directly to your profile.</p>
+          </details>
+          <details>
+            <summary>Can I ship small parcels or only full truck loads?</summary>
+            <p>Both. Choose the Courier tab for parcels starting from 0.5 kg (express air or surface), or choose Part Load (PTL) under Road Freight for commercial consignments from 100 kg up to a few tonnes without paying for an empty truck.</p>
+          </details>
+          <details>
+            <summary>Do you handle domestic and international air &amp; sea cargo?</summary>
+            <p>Yes. We coordinate domestic air cargo between major Indian airports as well as international air and ocean freight (20 ft/40 ft FCL and shared LCL containers) from major Indian ports, including pickup, port drayage, and customs documentation guidance.</p>
+          </details>
+          <details>
+            <summary>How do I track my shipment after booking?</summary>
+            <p>Every request generates a unique Tracking ID (such as VT-84K29M). Enter your Tracking ID, LR number, or 10-digit mobile number in the Track Shipment bar above, or sign in to the Customer Profile to view assigned driver details, vehicle number, DL number, and live checkpoint progress.</p>
+          </details>
+          <details>
+            <summary>Is transit insurance available for high-value goods?</summary>
+            <p>Yes. Standard consignments move at owner’s risk unless insured, and your insurance policy details (company, insured amount, and policy number) are recorded directly on the official Lorry Receipt. Ask our coordinator if you need help arranging coverage prior to pickup.</p>
+          </details>
+        </div>
       </div>
     </section>
   </main>
 
-    <footer class="site-footer">
-    <div class="footer-inner">
-      <p><strong>Verified Trucks</strong> — post a load and book a truck online in India.</p>
-      <h2 class="footer-services-title">Types of services we provide</h2>
-      <ul class="footer-services">
-        <li>Packers and movers</li>
-        <li>House shifting</li>
-        <li>Warehouse</li>
-        <li>Manufacturing hubs</li>
-        <li>Retail outlets</li>
-        <li>Commercial outlets</li>
-        <li>Inter state transfer</li>
-      </ul>
-      <nav aria-label="Footer">
-        <a href="/">Home</a>
-        <a href="/#book">Book truck</a>
-        <a href="/routes.html">Routes</a>
-        <a href="/book-truck-online.html">Book truck online</a>
-        <a href="/truck-types.html">Truck types</a>
-        <a href="/profile.html">Login</a>
-      </nav>
+  <footer class="vt-footer">
+    <div class="vt-container">
+      <div class="vt-footer-grid">
+        <div>
+          <a href="#home" class="vt-footer-brand">
+            <img src="/assets/logo-128.png" alt="" width="30" height="30" decoding="async" />
+            <span>Verified Trucks</span>
+          </a>
+          <p class="vt-footer-addr">
+            Operated by <strong>Nivinnya Transport and Logistics</strong><br />
+            170/7, No 15, 2nd Floor, JS Building, JS Layout, Sarjapur Road, Attibele, Bangalore, Karnataka – 562107
+          </p>
+          <div class="vt-footer-contact">
+            Phone: <a href="tel:+919113265599">+91 91132 65599</a> · <a href="tel:+916363655596">+91 63636 55596</a><br />
+            Email: <a href="mailto:nivinnyatransportandlogistics@gmail.com">nivinnyatransportandlogistics@gmail.com</a><br />
+            Support: <a href="mailto:help@verifiedtrucks.com">help@verifiedtrucks.com</a>
+          </div>
+        </div>
+
+        <div class="vt-footer-col">
+          <h3>Services</h3>
+          <ul>
+            <li><button type="button" data-select-mode="road">Road Freight (FTL &amp; PTL)</button></li>
+            <li><button type="button" data-select-mode="courier">Express Courier &amp; Parcel</button></li>
+            <li><button type="button" data-select-mode="air">Air Freight &amp; Cargo</button></li>
+            <li><button type="button" data-select-mode="sea">Sea Freight (FCL &amp; LCL)</button></li>
+            <li><button type="button" data-select-mode="rail">Rail Freight</button></li>
+            <li><button type="button" data-select-mode="warehouse">Warehousing &amp; 3PL</button></li>
+          </ul>
+        </div>
+
+        <div class="vt-footer-col">
+          <h3>Company &amp; Guides</h3>
+          <ul>
+            <li><a href="/about.html">About Us</a></li>
+            <li><a href="/routes.html">Cities &amp; Routes</a></li>
+            <li><a href="/truck-types.html">Truck Types &amp; Sizes</a></li>
+            <li><a href="/book-truck-online.html">Book Truck Guide</a></li>
+            <li><a href="#faq">FAQs</a></li>
+          </ul>
+        </div>
+
+        <div class="vt-footer-col">
+          <h3>Portals</h3>
+          <ul>
+            <li><a href="#track">Track a Shipment</a></li>
+            <li><a href="/profile.html">Account Login</a></li>
+            <li><a href="#quote">Get a Free Quote</a></li>
+            <li><a href="#callback">Corporate Rate Card</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="vt-footer-bottom">
+        <span>© 2026 Verified Trucks · Nivinnya Transport and Logistics</span>
+        <span class="vt-mono">GSTIN: 29GJUPD9836C1ZL · UDYAM-KR-02-0125116</span>
+      </div>
     </div>
   </footer>
+
+  <a
+    href="https://wa.me/919113265599?text=Hello%20Verified%20Trucks%2C%20I%20need%20a%20freight%20quote."
+    target="_blank"
+    rel="noopener noreferrer"
+    class="vt-wa-fab"
+    aria-label="Chat with Verified Trucks on WhatsApp"
+    title="WhatsApp Dispatch Desk"
+  >
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+    </svg>
+  </a>
 
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
-    "@type": "Organization",
+    "@type": "LogisticsService",
     "name": "Verified Trucks",
+    "legalName": "Nivinnya Transport and Logistics",
     "url": "https://verifiedtrucks.com/",
     "logo": "https://verifiedtrucks.com/assets/logo-128.png",
-    "email": "help@verifiedtrucks.com",
-    "areaServed": "IN",
-    "description": "Goods transport, logistics and courier across India. GST collected and updated on freight. Live shipment tracking, 24/7 support and priority handling.",
-    "hasOfferCatalog": {
-      "@type": "OfferCatalog",
-      "name": "Freight services",
-      "itemListElement": [
-        { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Goods transport" } },
-        { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Logistics" } },
-        { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Courier and part load" } },
-        { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Packers and movers" } },
-        { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Interstate transfer" } }
-      ]
-    }
+    "email": "nivinnyatransportandlogistics@gmail.com",
+    "telephone": "+91-9113265599",
+    "taxID": "29GJUPD9836C1ZL",
+    "address": {
+      "@type": "PostalAddress",
+      "streetAddress": "170/7, No 15, 2nd Floor, JS Building, JS Layout, Sarjapur Road, Attibele",
+      "addressLocality": "Bangalore",
+      "addressRegion": "Karnataka",
+      "postalCode": "562107",
+      "addressCountry": "IN"
+    },
+    "areaServed": ["IN", "Global"],
+    "description": "Multi-modal logistics and courier platform offering Road Freight (FTL/PTL), Express Courier, Air Cargo, Sea Freight (FCL/LCL), Rail Freight, and Warehousing with GST billing and digital LR."
   }
   </script>
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    "mainEntity": [
-      {
-        "@type": "Question",
-        "name": "Is GST collected on freight?",
-        "acceptedAnswer": { "@type": "Answer", "text": "Yes. GST tax is collected and updated on the freight for the trip." }
-      },
-      {
-        "@type": "Question",
-        "name": "Can I track the shipment?",
-        "acceptedAnswer": { "@type": "Answer", "text": "Yes. Customers get real-time tracking of the shipment from loading to unloading." }
-      },
-      {
-        "@type": "Question",
-        "name": "Do you offer 24/7 support and priority handling?",
-        "acceptedAnswer": { "@type": "Answer", "text": "Yes. 24/7 customer support and priority handling of goods are included. For a competitive or economical rate, discuss with the representative after you post the load." }
-      }
-    ]
-  }
-  </script>
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-  <script type="module" src="/assets/i18n.js?v=home3"></script>
-  <script type="module" src="/assets/lead-form.js?v=home3"></script>
-  <script type="module" src="/assets/nav-auth.js?v=home3"></script>
+
+  <script type="module" src="/assets/platform-quote.js?v=1"></script>
 </body>
 </html>
