@@ -9,67 +9,48 @@ import {
   where,
 } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
 import { auth, db } from "/assets/firebase.js";
-import { MARKET_MS, sizeClass, vehiclesFor } from "/assets/booking-common.js";
-import { attachPlaceSearch, drivingRoute, formatTravelTime, searchPlaces } from "/assets/mappls.js";
+import {
+  MARKET_MS,
+  TEN_MIN,
+  formatMmSs,
+  sizeClass,
+  vehicleSrc,
+  vehiclesFor,
+} from "/assets/booking-common.js";
+import {
+  attachPlaceSearch,
+  drivingRoute,
+  formatTravelTime,
+  searchPlaces,
+} from "/assets/mappls.js";
 
 const DISPATCH_WA = "919113265599";
 const ALERT_EMAIL = "mdevarajofficial@gmail.com";
 
-const MODE_META = {
-  road: {
-    label: "Road Freight",
-    originLabel: "Pickup city or area",
-    originPh: "e.g. Bangalore",
-    destLabel: "Delivery city or area",
-    destPh: "e.g. Hyderabad",
-    destRequired: true,
-    cta: "Get Free Road Quote",
-  },
-  courier: {
-    label: "Express Courier",
-    originLabel: "Pickup city or pincode",
-    originPh: "e.g. Bangalore 560001",
-    destLabel: "Delivery city or pincode",
-    destPh: "e.g. Mumbai 400001",
-    destRequired: true,
-    cta: "Get Free Courier Quote",
-  },
-  air: {
-    label: "Air Cargo",
-    originLabel: "Origin airport or city",
-    originPh: "e.g. Bengaluru (BLR)",
-    destLabel: "Destination airport or city",
-    destPh: "e.g. Delhi (DEL) or Dubai",
-    destRequired: true,
-    cta: "Get Free Air Cargo Quote",
-  },
-  sea: {
-    label: "Sea Freight",
-    originLabel: "Origin port or city",
-    originPh: "e.g. Nhava Sheva / Chennai",
-    destLabel: "Destination port or city",
-    destPh: "e.g. Jebel Ali / Singapore",
-    destRequired: true,
-    cta: "Get Free Sea Freight Quote",
-  },
-  rail: {
-    label: "Rail Freight",
-    originLabel: "Origin city or rail hub",
-    originPh: "e.g. Delhi NCR",
-    destLabel: "Destination city or hub",
-    destPh: "e.g. Mumbai / Bengaluru",
-    destRequired: true,
-    cta: "Get Free Rail Quote",
-  },
-  warehouse: {
-    label: "Warehousing & 3PL",
-    originLabel: "City / preferred area",
-    originPh: "e.g. Attibele, Bangalore",
-    destLabel: "Drop city (if shifting)",
-    destPh: "Optional for storage",
-    destRequired: false,
-    cta: "Get Free Storage Quote",
-  },
+const FEET_OPTIONS = [
+  { value: "7", label: "7 ft (Mini · ~0.75 T)", defaultTon: 0.75 },
+  { value: "8", label: "8 ft (Pickup · ~1.5 T)", defaultTon: 1.5 },
+  { value: "9", label: "9 ft (Pickup · ~1.7 T)", defaultTon: 1.7 },
+  { value: "10", label: "10 ft (V70 / Bada Dost · ~2 T)", defaultTon: 2 },
+  { value: "12", label: "12 ft (Eicher · ~2.5 T)", defaultTon: 2.5 },
+  { value: "14", label: "14 ft (Tata 407 · ~4 T)", defaultTon: 4 },
+  { value: "17", label: "17 ft (1109 · ~6 T)", defaultTon: 6 },
+  { value: "19", label: "19 ft (LPT · ~7 T)", defaultTon: 7 },
+  { value: "20", label: "20 ft (LPT · ~9 T)", defaultTon: 9 },
+  { value: "22", label: "22 ft (LCV · ~10 T)", defaultTon: 10 },
+  { value: "24", label: "24 ft (LCV · ~12 T)", defaultTon: 12 },
+  { value: "32", label: "32 ft (Container · ~15 T)", defaultTon: 15 },
+  { value: "40", label: "40 ft (Trailer · ~25 T)", defaultTon: 25 },
+];
+
+const PER_KM_RATE = {
+  7: 16, 8: 18, 9: 19, 10: 21, 12: 24, 14: 27,
+  17: 33, 19: 36, 20: 38, 22: 42, 24: 46, 32: 54, 40: 68,
+};
+
+const MIN_FTL_BASE = {
+  7: 1500, 8: 1800, 9: 1900, 10: 2200, 12: 3000, 14: 3800,
+  17: 5500, 19: 6500, 20: 7000, 22: 8500, 24: 9500, 32: 12500, 40: 17000,
 };
 
 const KNOWN_DISTANCES = [
@@ -84,10 +65,16 @@ const KNOWN_DISTANCES = [
   ["bangalore", "delhi", 2150],
   ["bengaluru", "delhi", 2150],
   ["bangalore", "kolkata", 1870],
+  ["bengaluru", "kolkata", 1870],
   ["bangalore", "coimbatore", 365],
+  ["bengaluru", "coimbatore", 365],
   ["bangalore", "kochi", 550],
+  ["bengaluru", "kochi", 550],
   ["bangalore", "mysore", 145],
+  ["bengaluru", "mysuru", 145],
   ["bangalore", "ahmedabad", 1490],
+  ["bengaluru", "ahmedabad", 1490],
+  ["bangalore", "bhubaneswar", 1420],
   ["delhi", "mumbai", 1415],
   ["delhi", "pune", 1450],
   ["delhi", "hyderabad", 1580],
@@ -108,73 +95,50 @@ const KNOWN_DISTANCES = [
   ["hyderabad", "visakhapatnam", 620],
   ["pune", "ahmedabad", 660],
   ["ahmedabad", "chennai", 1820],
+  ["kolkata", "bhubaneswar", 440],
+  ["indore", "pune", 600],
 ];
 
 const RATE_DATA = {
-  road: {
-    headers: ["Corridor", "Distance", "Typical Transit", "Indicative FTL (14 ft)", "Action"],
+  ptl: {
+    headers: ["PTL Corridor", "Distance", "Normal FTL Est.", "PTL Rate (Save 50%)", "Action"],
     rows: [
-      { from: "Bangalore", to: "Hyderabad", c2: "570 km", c3: "12–16 hrs", c4: "₹14,500 – ₹18,000", mode: "road" },
-      { from: "Bangalore", to: "Chennai", c2: "345 km", c3: "8–11 hrs", c4: "₹10,500 – ₹13,500", mode: "road" },
-      { from: "Bangalore", to: "Mumbai", c2: "985 km", c3: "22–28 hrs", c4: "₹24,000 – ₹29,500", mode: "road" },
-      { from: "Bangalore", to: "Pune", c2: "840 km", c3: "18–24 hrs", c4: "₹21,000 – ₹26,000", mode: "road" },
-      { from: "Delhi", to: "Mumbai", c2: "1,415 km", c3: "34–42 hrs", c4: "₹34,000 – ₹42,000", mode: "road" },
-      { from: "Chennai", to: "Kolkata", c2: "1,670 km", c3: "42–52 hrs", c4: "₹39,000 – ₹48,000", mode: "road" },
+      { from: "Bangalore", to: "Hyderabad", dist: "570 km", ftl: "₹15,500", ptl: "₹7,750", mode: "PTL", feet: "14", body: "container" },
+      { from: "Bangalore", to: "Chennai", dist: "345 km", ftl: "₹9,500", ptl: "₹4,750", mode: "PTL", feet: "14", body: "container" },
+      { from: "Bangalore", to: "Mumbai", dist: "985 km", ftl: "₹26,500", ptl: "₹13,250", mode: "PTL", feet: "14", body: "container" },
+      { from: "Bangalore", to: "Pune", dist: "840 km", ftl: "₹22,500", ptl: "₹11,250", mode: "PTL", feet: "14", body: "container" },
+      { from: "Delhi", to: "Mumbai", dist: "1,415 km", ftl: "₹38,000", ptl: "₹19,000", mode: "PTL", feet: "14", body: "container" },
+      { from: "Chennai", to: "Hyderabad", dist: "630 km", ftl: "₹17,000", ptl: "₹8,500", mode: "PTL", feet: "14", body: "container" },
     ],
   },
-  air: {
-    headers: ["Air Cargo Lane", "Service Scope", "Typical Transit", "Min. Chargeable", "Action"],
+  ftl: {
+    headers: ["FTL Corridor", "Distance", "Est. Transit", "Indicative FTL (14 ft)", "Action"],
     rows: [
-      { from: "Bengaluru (BLR)", to: "Delhi (DEL)", c2: "Domestic Air", c3: "Same / Next day", c4: "From ₹95 / kg", mode: "air", scope: "Domestic Air" },
-      { from: "Bengaluru (BLR)", to: "Mumbai (BOM)", c2: "Domestic Air", c3: "Same / Next day", c4: "From ₹75 / kg", mode: "air", scope: "Domestic Air" },
-      { from: "Mumbai (BOM)", to: "Dubai (DXB)", c2: "International Air", c3: "1–2 days", c4: "From ₹185 / kg", mode: "air", scope: "International Air" },
-      { from: "Chennai (MAA)", to: "Singapore (SIN)", c2: "International Air", c3: "1–3 days", c4: "From ₹210 / kg", mode: "air", scope: "International Air" },
-      { from: "Delhi (DEL)", to: "Frankfurt (FRA)", c2: "International Air", c3: "2–4 days", c4: "From ₹295 / kg", mode: "air", scope: "International Air" },
-    ],
-  },
-  sea: {
-    headers: ["Ocean Trade Lane", "Container Options", "Typical Sailing", "Indicative Reference", "Action"],
-    rows: [
-      { from: "Nhava Sheva (INNSA)", to: "Jebel Ali (AEJEA)", c2: "20 ft / 40 ft FCL, LCL", c3: "5–8 days", c4: "Custom port rate", mode: "sea" },
-      { from: "Chennai (INMAA)", to: "Singapore (SGSIN)", c2: "20 ft / 40 ft FCL, LCL", c3: "6–10 days", c4: "Custom port rate", mode: "sea" },
-      { from: "Mundra (INMUN)", to: "Rotterdam (NLRTM)", c2: "20 ft / 40 ft FCL, LCL", c3: "22–30 days", c4: "Custom port rate", mode: "sea" },
-      { from: "Nhava Sheva (INNSA)", to: "Felixstowe (GBFXT)", c2: "20 ft / 40 ft FCL", c3: "24–32 days", c4: "Custom port rate", mode: "sea" },
-      { from: "Tuticorin (INTUT)", to: "Colombo (LKCMB)", c2: "20 ft / 40 ft FCL, LCL", c3: "2–4 days", c4: "Custom port rate", mode: "sea" },
-    ],
-  },
-  rail: {
-    headers: ["Rail Freight Corridor", "Service Type", "Typical Transit", "Best Suited For", "Action"],
-    rows: [
-      { from: "Delhi NCR", to: "Mumbai", c2: "Intermodal Container", c3: "2–3 days", c4: "10–30 MT FMCG & industrial", mode: "rail" },
-      { from: "Bengaluru", to: "Delhi NCR", c2: "Container / Parcel", c3: "4–5 days", c4: "Long-haul economy cargo", mode: "rail" },
-      { from: "Ahmedabad", to: "Chennai", c2: "Intermodal Container", c3: "3–5 days", c4: "Textiles, chemicals, spares", mode: "rail" },
-      { from: "Kolkata", to: "Bengaluru", c2: "Container / Bulk", c3: "4–6 days", c4: "Heavy & weather-safe loads", mode: "rail" },
+      { from: "Bangalore", to: "Hyderabad", dist: "570 km", col3: "12–16 hrs", col4: "₹14,500 – ₹17,500", mode: "FTL", feet: "14", body: "container" },
+      { from: "Bangalore", to: "Chennai", dist: "345 km", col3: "8–11 hrs", col4: "₹8,500 – ₹11,500", mode: "FTL", feet: "14", body: "container" },
+      { from: "Bangalore", to: "Mumbai", dist: "985 km", col3: "22–28 hrs", col4: "₹24,500 – ₹29,500", mode: "FTL", feet: "14", body: "container" },
+      { from: "Delhi", to: "Mumbai", dist: "1,415 km", col3: "34–42 hrs", col4: "₹35,000 – ₹42,000", mode: "FTL", feet: "14", body: "container" },
+      { from: "Mumbai", to: "Ahmedabad", dist: "525 km", col3: "11–14 hrs", col4: "₹13,500 – ₹16,500", mode: "FTL", feet: "14", body: "container" },
+      { from: "Chennai", to: "Kolkata", dist: "1,670 km", col3: "42–52 hrs", col4: "₹41,000 – ₹48,000", mode: "FTL", feet: "14", body: "container" },
     ],
   },
   fleet: {
-    headers: ["Vehicle Category", "Deck Size", "Payload Capacity", "Body Options", "Action"],
+    headers: ["Truck Category", "Deck Size", "Payload Capacity", "Body Options", "Action"],
     rows: [
-      { label: "Tata Ace / Dost", c2: "7–8 ft", c3: "0.75 – 1.25 T", c4: "Open / Container", mode: "road", size: "7", body: "open" },
-      { label: "Bolero Pickup / Intra V70", c2: "8–10 ft", c3: "1.5 – 2.5 T", c4: "Open / Container", mode: "road", size: "10", body: "open" },
-      { label: "Tata 407 / Eicher 14 ft", c2: "14 ft", c3: "3.5 – 4.5 T", c4: "Open / Container", mode: "road", size: "14", body: "container" },
-      { label: "Tata 1109 / Eicher 17 ft", c2: "17 ft", c3: "5 – 7 T", c4: "Open / Container", mode: "road", size: "17", body: "container" },
-      { label: "LPT / Eicher 20–22 ft", c2: "20–22 ft", c3: "7 – 10 T", c4: "Open / Container", mode: "road", size: "20", body: "container" },
-      { label: "32 ft SXL / MXL Container", c2: "32 ft", c3: "7 – 15 T", c4: "Closed Container", mode: "road", size: "32", body: "container" },
-      { label: "40 ft High-Bed Trailer", c2: "40 ft", c3: "20 – 32 T", c4: "Flatbed / Semi-Low", mode: "road", size: "40", body: "trailer" },
+      { label: "Tata Ace Mini Truck", col2: "7 ft", col3: "0.75 T", col4: "Closed / Open", mode: "PTL", feet: "7", body: "open" },
+      { label: "Tata Intra / Bolero Pickup", col2: "8–9 ft", col3: "1.5 – 1.7 T", col4: "Closed / Open", mode: "PTL", feet: "8", body: "open" },
+      { label: "Intra V70 / Bada Dost", col2: "10–12 ft", col3: "2 – 2.5 T", col4: "Closed / Open", mode: "PTL", feet: "10", body: "container" },
+      { label: "Tata 407 / Eicher 2049", col2: "14 ft", col3: "3.5 – 4.5 T", col4: "Closed / Open", mode: "PTL", feet: "14", body: "container" },
+      { label: "Tata 1109 / Eicher 2059", col2: "17 ft", col3: "5 – 7 T", col4: "Closed / Open", mode: "FTL", feet: "17", body: "container" },
+      { label: "Tata LPT 20–24 ft", col2: "20–24 ft", col3: "9 – 12 T", col4: "Closed / Open", mode: "FTL", feet: "20", body: "container" },
+      { label: "32 ft Multi-Axle Container", col2: "32 ft", col3: "15 T", col4: "Closed / Open", mode: "FTL", feet: "32", body: "container" },
+      { label: "40 ft Heavy Trailer", col2: "40 ft", col3: "25 T", col4: "Open / Container", mode: "FTL", feet: "40", body: "open" },
     ],
   },
 };
 
 let currentUser = null;
-let activeMode = "road";
-let roadType = "FTL";
-let activeRateTab = "road";
-let pickupPlace = null;
-let dropPlace = null;
-let resolvedRoute = null;
-let lastEstimate = null;
-let lastTrackingCode = "";
-let routeSeq = 0;
+const controllers = new Map();
 
 function escapeHtml(s) {
   return String(s ?? "")
@@ -189,15 +153,12 @@ function digitsOnly(s) {
   return String(s ?? "").replace(/\D/g, "");
 }
 
-async function parseJsonIfOk(res) {
-  if (!res || !res.ok) return null;
-  const ct = (res.headers.get("content-type") || "").toLowerCase();
-  if (!ct.includes("application/json")) return null;
-  try {
-    return await res.json();
-  } catch {
-    return null;
-  }
+function todayIso() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
 }
 
 function formatInr(n) {
@@ -229,7 +190,54 @@ function lookupKnownDistance(origin, dest) {
   return null;
 }
 
-function formatRelativeOrDate(ms) {
+function calculateFares({ km, feet, bodyType, mode }) {
+  const ft = Number(feet) || 14;
+  const dist = Number(km) || 0;
+  if (!dist) return null;
+  const perKm = PER_KM_RATE[ft] || 27;
+  const minBase = MIN_FTL_BASE[ft] || 3800;
+  const bodyMult = bodyType === "open" ? 0.95 : 1;
+  const ftlMid = Math.round(Math.max(minBase, dist * perKm * bodyMult) / 250) * 250;
+  const ptlMid = Math.round((ftlMid * 0.5) / 100) * 100;
+  if (mode === "PTL") {
+    return {
+      km: dist,
+      ftlMid,
+      ptlMid,
+      low: Math.round((ptlMid * 0.92) / 100) * 100,
+      high: Math.round((ptlMid * 1.1) / 100) * 100,
+      savings: Math.max(0, ftlMid - ptlMid),
+      label: formatInr(ptlMid),
+      sub: `Save ${formatInr(ftlMid - ptlMid)} (50%)`,
+    };
+  }
+  return {
+    km: dist,
+    ftlMid,
+    ptlMid,
+    low: Math.round((ftlMid * 0.92) / 250) * 250,
+    high: Math.round((ftlMid * 1.12) / 250) * 250,
+    savings: 0,
+    label: formatInr(ftlMid),
+    sub: `${dist} km · Full truck`,
+  };
+}
+
+function formatReadableDate(iso) {
+  if (!iso) return "—";
+  try {
+    const [y, m, d] = iso.split("-").map(Number);
+    return new Date(y, (m || 1) - 1, d || 1).toLocaleDateString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
+  } catch {
+    return iso;
+  }
+}
+
+function formatDateTime(ms) {
   if (!ms) return "";
   try {
     return new Date(ms).toLocaleString("en-IN", {
@@ -243,11 +251,22 @@ function formatRelativeOrDate(ms) {
   }
 }
 
-function trackGtagLead(category, label) {
+async function parseJsonIfOk(res) {
+  if (!res || !res.ok) return null;
+  const ct = (res.headers.get("content-type") || "").toLowerCase();
+  if (!ct.includes("application/json")) return null;
+  try {
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+function trackGtagLead(subService, label) {
   try {
     if (typeof window.gtag === "function") {
       window.gtag("event", "generate_lead", {
-        event_category: category,
+        event_category: `road_${subService.toLowerCase()}`,
         event_label: label,
       });
     }
@@ -304,392 +323,40 @@ window.addEventListener("resize", () => {
   if (window.innerWidth > 900) setMenuOpen(false);
 });
 
-// ==================== QUOTE FORM ELEMENTS ====================
-const quoteFormWrap = document.getElementById("vt-quote-form-wrap");
-const quoteSuccessWrap = document.getElementById("vt-quote-success");
-const quoteForm = document.getElementById("vt-quote-form");
-const originInput = document.getElementById("q-origin");
-const destInput = document.getElementById("q-destination");
-const originLabel = document.getElementById("q-origin-label");
-const destLabel = document.getElementById("q-dest-label");
-const phoneInput = document.getElementById("q-phone");
-const roadSizeSelect = document.getElementById("q-road-size");
-const roadBodySelect = document.getElementById("q-road-body");
-const roadSizeWrap = document.getElementById("q-road-size-wrap");
-const roadBodyWrap = document.getElementById("q-road-body-wrap");
-const roadSpecsGrid = document.getElementById("q-road-specs");
-const roadWeightLabel = document.getElementById("q-road-weight-label");
-const roadWeightInput = document.getElementById("q-road-weight");
-const courierSpeed = document.getElementById("q-courier-speed");
-const courierWeight = document.getElementById("q-courier-weight");
-const courierPkgs = document.getElementById("q-courier-pkgs");
-const airScope = document.getElementById("q-air-scope");
-const airWeight = document.getElementById("q-air-weight");
-const airService = document.getElementById("q-air-service");
-const seaType = document.getElementById("q-sea-type");
-const seaQty = document.getElementById("q-sea-qty");
-const railType = document.getElementById("q-rail-type");
-const railWeight = document.getElementById("q-rail-weight");
-const whType = document.getElementById("q-wh-type");
-const whSize = document.getElementById("q-wh-size");
-const moreToggle = document.getElementById("q-more-toggle");
-const moreFields = document.getElementById("q-more-fields");
-const estBar = document.getElementById("q-estimate");
-const estSummary = document.getElementById("q-est-summary");
-const estTransit = document.getElementById("q-est-transit");
-const estRange = document.getElementById("q-est-range");
-const qMsg = document.getElementById("q-msg");
-const qSubmitBtn = document.getElementById("q-submit-btn");
-const qSubmitArrowTpl = qSubmitBtn?.querySelector("svg")?.cloneNode(true) || null;
-
-function setSubmitLabel(text, withArrow = true) {
-  if (!qSubmitBtn) return;
-  qSubmitBtn.textContent = text;
-  if (withArrow && qSubmitArrowTpl) {
-    qSubmitBtn.appendChild(document.createTextNode(" "));
-    qSubmitBtn.appendChild(qSubmitArrowTpl.cloneNode(true));
-  }
-}
-
-function setQuoteMsg(text, type = "error") {
-  if (!qMsg) return;
-  if (!text) {
-    qMsg.hidden = true;
-    qMsg.textContent = "";
-    qMsg.className = "vt-form-msg";
-    return;
-  }
-  qMsg.hidden = false;
-  qMsg.textContent = text;
-  qMsg.className = `vt-form-msg ${type === "ok" ? "is-ok" : "is-error"}`;
-}
-
-function syncRoadSubType() {
-  const isPtl = roadType === "PTL";
-  if (roadSizeWrap) roadSizeWrap.hidden = isPtl;
-  if (roadBodyWrap) roadBodyWrap.hidden = isPtl;
-  if (roadSpecsGrid) {
-    roadSpecsGrid.classList.toggle("is-single", isPtl);
-    roadSpecsGrid.classList.toggle("is-three", !isPtl);
-  }
-  if (roadWeightLabel) roadWeightLabel.textContent = isPtl ? "Approx. shipment weight (kg)" : "Weight (T)";
-  if (roadWeightInput) roadWeightInput.placeholder = isPtl ? "e.g. 450 kg" : "Optional";
-  document.querySelectorAll("[data-road-type]").forEach((btn) => {
-    btn.classList.toggle("is-active", btn.dataset.roadType === roadType);
-  });
-}
-
-function setMode(mode) {
-  if (!MODE_META[mode]) return;
-  activeMode = mode;
-  const meta = MODE_META[mode];
-
-  document.querySelectorAll(".vt-mode-tab").forEach((tab) => {
-    const active = tab.dataset.mode === mode;
-    tab.classList.toggle("is-active", active);
-    tab.setAttribute("aria-selected", active ? "true" : "false");
-  });
-
-  document.querySelectorAll("[data-mode-panel]").forEach((panel) => {
-    panel.hidden = panel.dataset.modePanel !== mode;
-  });
-
-  if (originLabel) originLabel.textContent = meta.originLabel;
-  if (originInput) originInput.placeholder = meta.originPh;
-  if (destLabel) {
-    destLabel.textContent = mode === "warehouse" && whType?.value === "Packers & Movers"
-      ? "Drop city / area"
-      : meta.destLabel;
-  }
-  if (destInput) {
-    destInput.placeholder = mode === "warehouse" && whType?.value === "Packers & Movers"
-      ? "e.g. Hyderabad"
-      : meta.destPh;
-    destInput.required = meta.destRequired || (mode === "warehouse" && whType?.value === "Packers & Movers");
-  }
-
-  if (qSubmitBtn && !qSubmitBtn.disabled) {
-    setSubmitLabel(meta.cta);
-  }
-
-  syncRoadSubType();
-  setQuoteMsg("");
-  updateEstimate();
-}
-
-document.querySelectorAll(".vt-mode-tab").forEach((tab) => {
-  tab.addEventListener("click", () => setMode(tab.dataset.mode));
-});
-
-document.querySelectorAll("[data-road-type]").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    roadType = btn.dataset.roadType === "PTL" ? "PTL" : "FTL";
-    syncRoadSubType();
-    updateEstimate();
-  });
-});
-
-whType?.addEventListener("change", () => {
-  if (activeMode === "warehouse") setMode("warehouse");
-});
-
-moreToggle?.addEventListener("click", () => {
-  const nextOpen = moreFields.hidden;
-  moreFields.hidden = !nextOpen;
-  moreToggle.setAttribute("aria-expanded", nextOpen ? "true" : "false");
-  moreToggle.textContent = nextOpen
-    ? "− Hide optional details"
-    : "+ Add name, company or pickup date (optional)";
-});
-
-// Keep phone input digits-only
-phoneInput?.addEventListener("input", () => {
-  phoneInput.value = digitsOnly(phoneInput.value).slice(0, 10);
-});
-
-// Attach Mappls autocomplete cleanly
-attachPlaceSearch(originInput, (place) => {
-  pickupPlace = place;
-  maybeFetchRoute();
-  updateEstimate();
-});
-attachPlaceSearch(destInput, (place) => {
-  dropPlace = place;
-  maybeFetchRoute();
-  updateEstimate();
-});
-
-async function maybeFetchRoute() {
-  if (!pickupPlace || !dropPlace || !["road", "courier", "rail"].includes(activeMode)) {
-    resolvedRoute = null;
-    return;
-  }
-  const seq = ++routeSeq;
-  try {
-    const r = await drivingRoute(pickupPlace, dropPlace);
-    if (seq === routeSeq) {
-      resolvedRoute = r;
-      updateEstimate();
-    }
-  } catch {
-    if (seq === routeSeq) resolvedRoute = null;
-  }
-}
-
-[
-  originInput, destInput, roadSizeSelect, roadBodySelect, roadWeightInput,
-  courierSpeed, courierWeight, airScope, airWeight, seaType, seaQty, railType, railWeight, whSize,
-].forEach((el) => {
-  el?.addEventListener("input", updateEstimate);
-  el?.addEventListener("change", updateEstimate);
-});
-
-function computeEstimate() {
-  const origin = originInput?.value.trim() || "";
-  const dest = destInput?.value.trim() || "";
-  if (origin.length < 2) return null;
-  if (activeMode !== "warehouse" && dest.length < 2) return null;
-
-  const km = resolvedRoute?.km ?? lookupKnownDistance(origin, dest);
-  const shortFrom = origin.split(",")[0].trim();
-  const shortTo = dest.split(",")[0].trim();
-
-  if (activeMode === "road") {
-    if (roadType === "PTL") {
-      const kg = Math.max(50, Number(digitsOnly(roadWeightInput?.value)) || 250);
-      const dist = km || 500;
-      const base = Math.max(1200, Math.round(kg * (3.2 + dist / 420)));
-      const low = Math.round((base * 0.9) / 100) * 100;
-      const high = Math.round((base * 1.2) / 100) * 100;
-      return {
-        km,
-        transit: km ? `~${Math.max(1, Math.ceil(km / 420) + 1)}–${Math.max(2, Math.ceil(km / 320) + 2)} days (PTL)` : "2–4 days (PTL)",
-        summary: `${shortFrom} → ${shortTo}${km ? ` · ${km} km` : ""}`,
-        low,
-        high,
-        text: `${formatInr(low)} – ${formatInr(high)}`,
-      };
-    }
-    const ft = Number(roadSizeSelect?.value) || 14;
-    const perKm = { 7: 16, 10: 20, 14: 27, 17: 33, 20: 38, 22: 42, 32: 54, 40: 68 }[ft] || 28;
-    const minBase = { 7: 1400, 10: 1900, 14: 3800, 17: 5500, 20: 7000, 22: 8500, 32: 12000, 40: 16000 }[ft] || 3800;
-    const bodyMult = roadBodySelect?.value === "open" ? 0.95 : (roadBodySelect?.value === "trailer" ? 1.1 : 1);
-    const hrs = resolvedRoute?.durationSec ? formatTravelTime(resolvedRoute.durationSec) : (km ? `${Math.max(3, Math.round(km / 42))}–${Math.max(5, Math.round(km / 34))} hrs` : "Transit confirmed on call");
-    if (!km) {
-      return {
-        km: null,
-        transit: `${ft} ft ${roadBodySelect?.value || "container"} · exact route calculated`,
-        summary: `${shortFrom} → ${shortTo}`,
-        low: null,
-        high: null,
-        text: "Custom quote",
-      };
-    }
-    const raw = Math.max(minBase, km * perKm * bodyMult);
-    const low = Math.round((raw * 0.92) / 500) * 500;
-    const high = Math.round((raw * 1.15) / 500) * 500;
-    return {
-      km,
-      transit: `${hrs} · ${ft} ft ${roadBodySelect?.value || "container"}`,
-      summary: `${shortFrom} → ${shortTo} · ${km} km`,
-      low,
-      high,
-      text: `${formatInr(low)} – ${formatInr(high)}`,
-    };
-  }
-
-  if (activeMode === "courier") {
-    const kg = Math.max(0.5, Number(courierWeight?.value) || 2);
-    const isAir = courierSpeed?.value === "Express Air";
-    const base = isAir ? Math.max(220, kg * 115 + 120) : Math.max(120, kg * 38 + 80);
-    const low = Math.round((base * 0.9) / 10) * 10;
-    const high = Math.round((base * 1.2) / 10) * 10;
-    return {
-      km,
-      transit: isAir ? "1–2 business days · Express Air" : "3–6 business days · Surface",
-      summary: `${shortFrom} → ${shortTo} · ${kg} kg`,
-      low,
-      high,
-      text: `${formatInr(low)} – ${formatInr(high)}`,
-    };
-  }
-
-  if (activeMode === "air") {
-    const kg = Math.max(5, Number(airWeight?.value) || 50);
-    const intl = airScope?.value === "International Air";
-    const rate = intl ? 245 : 95;
-    const low = Math.round((kg * rate * 0.88) / 100) * 100;
-    const high = Math.round((kg * rate * 1.22) / 100) * 100;
-    return {
-      km: null,
-      transit: intl ? "1–4 days · Customs support included" : "Same day / Next day · Air Cargo",
-      summary: `${shortFrom} → ${shortTo} · ${kg} kg`,
-      low,
-      high,
-      text: `${formatInr(low)} – ${formatInr(high)}`,
-    };
-  }
-
-  if (activeMode === "sea") {
-    const t = seaType?.value || "FCL 20 ft";
-    const rangeMap = {
-      "FCL 20 ft": [75000, 145000],
-      "FCL 40 ft": [125000, 235000],
-      "LCL Shared": [18000, 48000],
-    };
-    const [low, high] = rangeMap[t] || [75000, 145000];
-    return {
-      km: null,
-      transit: "5–30 days depending on port pair",
-      summary: `${shortFrom} → ${shortTo} · ${t}`,
-      low,
-      high,
-      text: `${formatInr(low)} – ${formatInr(high)}`,
-    };
-  }
-
-  if (activeMode === "rail") {
-    const mt = Math.max(1, Number(railWeight?.value) || 12);
-    const dist = km || 1200;
-    const raw = Math.max(12000, mt * dist * 1.85);
-    const low = Math.round((raw * 0.88) / 500) * 500;
-    const high = Math.round((raw * 1.18) / 500) * 500;
-    return {
-      km,
-      transit: "2–5 days · Intermodal Rail",
-      summary: `${shortFrom} → ${shortTo} · ${mt} MT`,
-      low,
-      high,
-      text: `${formatInr(low)} – ${formatInr(high)}`,
-    };
-  }
-
-  return {
-    km: null,
-    transit: whType?.value === "Packers & Movers" ? "Door-to-door survey & packing" : "Flexible monthly or pallet plans",
-    summary: `${whType?.value || "Warehousing"} · ${shortFrom}`,
-    low: null,
-    high: null,
-    text: "Custom quote",
-  };
-}
-
-function updateEstimate() {
-  lastEstimate = computeEstimate();
-  if (!estBar) return;
-  if (!lastEstimate) {
-    estBar.hidden = true;
-    return;
-  }
-  estBar.hidden = false;
-  if (estSummary) estSummary.textContent = lastEstimate.summary;
-  if (estTransit) estTransit.textContent = lastEstimate.transit;
-  if (estRange) estRange.textContent = lastEstimate.text;
-}
-
-function buildCargoSummary() {
-  if (activeMode === "road") {
-    if (roadType === "PTL") {
-      return `PTL · ${roadWeightInput?.value.trim() || "Weight TBD"}`;
-    }
-    const ft = roadSizeSelect?.value ? `${roadSizeSelect.value} ft` : "Size advice needed";
-    const body = roadBodySelect?.value || "container";
-    const wt = roadWeightInput?.value.trim() ? ` · ${roadWeightInput.value.trim()} T` : "";
-    return `FTL · ${ft} ${body}${wt}`;
-  }
-  if (activeMode === "courier") {
-    const wt = courierWeight?.value ? `${courierWeight.value} kg` : "Weight TBD";
-    const pk = courierPkgs?.value ? ` · ${courierPkgs.value} box(es)` : "";
-    return `${courierSpeed?.value || "Express Air"} · ${wt}${pk}`;
-  }
-  if (activeMode === "air") {
-    const wt = airWeight?.value ? `${airWeight.value} kg` : "Weight TBD";
-    return `${airScope?.value || "Domestic Air"} · ${airService?.value || "Door to Door"} · ${wt}`;
-  }
-  if (activeMode === "sea") {
-    const q = seaQty?.value.trim() ? ` · ${seaQty.value.trim()}` : "";
-    return `${seaType?.value || "FCL 20 ft"}${q}`;
-  }
-  if (activeMode === "rail") {
-    const wt = railWeight?.value ? ` · ${railWeight.value} MT` : "";
-    return `${railType?.value || "Intermodal Container"}${wt}`;
-  }
-  return `${whType?.value || "Warehouse Storage"} · ${whSize?.value || ""}`.trim();
-}
-
+// ==================== ALERT EMAIL ====================
 function buildAlertEmailHtml(payload) {
+  const isPtl = payload.subService === "PTL";
   const waCustomer = `https://wa.me/91${payload.contactPhone}?text=${encodeURIComponent(
-    `Hello! Greetings from Verified Trucks (Nivinnya Transport & Logistics).\nWe received your ${MODE_META[payload.serviceMode]?.label || "freight"} quote request (${payload.trackingCode}):\n• From: ${payload.loadingLocation}\n• To: ${payload.unloadingLocation}\n• Details: ${payload.cargoSummary}\nLet us share the confirmed rate shortly.`
+    `Hello! Greetings from Verified Trucks (Nivinnya Transport & Logistics).\nWe received your ${isPtl ? "PTL (50% Cost-Effective)" : "FTL (Full Truck)"} booking request (${payload.trackingCode}):\n• Loading: ${payload.loadingLocation}\n• Unloading: ${payload.unloadingLocation}\n• Truck: ${payload.sizeFeet} ft ${payload.bodyType === "open" ? "Open" : "Closed / Container"}\n• Tonnage: ${payload.tonnage} T\n• Loading Date: ${payload.pickupDate}\nCalling shortly with your confirmed rate.`
   )}`;
   const rows = [
     ["Tracking ID", payload.trackingCode],
-    ["Service Mode", `${MODE_META[payload.serviceMode]?.label || payload.serviceMode}${payload.subService ? ` (${payload.subService})` : ""}`],
-    ["From", payload.loadingLocation],
-    ["To", payload.unloadingLocation],
-    ["Cargo / Specs", payload.cargoSummary || "—"],
-    ["Indicative Estimate", payload.estimateText || "—"],
-    ["Distance / Transit", [payload.distanceKm ? `${payload.distanceKm} km` : "", payload.travelTime].filter(Boolean).join(" · ") || "—"],
-    ["Customer Phone", `+91 ${payload.contactPhone}`],
-    ["Name / Company", [payload.customerName, payload.companyName].filter(Boolean).join(" · ") || "—"],
-    ["Commodity", payload.commodity || "—"],
-    ["Pickup Date", payload.pickupDate || "—"],
+    ["Load Type", isPtl ? "PTL (Part Truck Load — Save 50%)" : "FTL (Full Truck Load)"],
+    ["Loading Location", payload.loadingLocation],
+    ["Unloading Location", payload.unloadingLocation],
+    ["Vehicle Feet", `${payload.sizeFeet} ft (${payload.vehicleName || "Standard"})`],
+    ["Tonnage", `${payload.tonnage} T`],
+    ["Body Type", payload.bodyType === "open" ? "Open Body" : "Closed / Container"],
+    ["Loading Date", payload.pickupDate],
+    ["Contact Phone", `+91 ${payload.contactPhone}`],
+    ["Indicative Estimate", payload.estimateText || "To be confirmed"],
   ];
   const trs = rows.map(([k, v]) => (
-    `<tr><td style="padding:9px 12px;border-bottom:1px solid #e2e8f0;color:#475569;width:38%;font-size:14px;">${escapeHtml(k)}</td>`
-    + `<td style="padding:9px 12px;border-bottom:1px solid #e2e8f0;color:#0f172a;font-weight:600;font-size:14px;">${escapeHtml(v)}</td></tr>`
+    `<tr><td style="padding:9px 12px;border-bottom:1px solid #d5e0eb;color:#33455c;width:40%;font-size:14px;">${escapeHtml(k)}</td>`
+    + `<td style="padding:9px 12px;border-bottom:1px solid #d5e0eb;color:#061326;font-weight:700;font-size:14px;">${escapeHtml(v)}</td></tr>`
   )).join("");
 
-  return `<!DOCTYPE html><html><body style="margin:0;padding:20px;background:#f8fafc;font-family:Arial,sans-serif;">
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;">
-      <tr><td style="padding:20px 24px;background:#0b1f3a;color:#fff;">
-        <div style="font-size:12px;color:#7dd3fc;">Verified Trucks · ${escapeHtml(MODE_META[payload.serviceMode]?.label || payload.serviceMode)} Lead</div>
+  return `<!DOCTYPE html><html><body style="margin:0;padding:20px;background:#f4f7fa;font-family:Arial,sans-serif;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #d5e0eb;border-radius:12px;overflow:hidden;">
+      <tr><td style="padding:20px 24px;background:#061326;color:#fff;">
+        <div style="font-size:12px;color:#a3e635;font-weight:700;">Verified Trucks · 10-Min ${escapeHtml(payload.subService)} Lead</div>
         <div style="font-size:19px;font-weight:700;margin-top:6px;">${escapeHtml(payload.loadingLocation)} → ${escapeHtml(payload.unloadingLocation)}</div>
         <div style="font-size:13px;opacity:0.9;margin-top:4px;">Ref: ${escapeHtml(payload.trackingCode)}</div>
       </td></tr>
       <tr><td style="padding:8px 12px 16px;"><table role="presentation" width="100%" cellspacing="0" cellpadding="0">${trs}</table></td></tr>
       <tr><td style="padding:0 20px 22px;">
-        <a href="tel:+91${escapeHtml(payload.contactPhone)}" style="display:inline-block;padding:10px 16px;background:#0284c7;color:#fff;text-decoration:none;border-radius:8px;font-weight:700;font-size:14px;margin-right:8px;">Call ${escapeHtml(payload.contactPhone)}</a>
-        <a href="${escapeHtml(waCustomer)}" style="display:inline-block;padding:10px 16px;background:#15803d;color:#fff;text-decoration:none;border-radius:8px;font-weight:700;font-size:14px;">WhatsApp Customer</a>
+        <a href="tel:+91${escapeHtml(payload.contactPhone)}" style="display:inline-block;padding:10px 16px;background:#a3e635;color:#061326;text-decoration:none;border-radius:8px;font-weight:700;font-size:14px;margin-right:8px;">Call ${escapeHtml(payload.contactPhone)}</a>
+        <a href="${escapeHtml(waCustomer)}" style="display:inline-block;padding:10px 16px;background:#16a34a;color:#fff;text-decoration:none;border-radius:8px;font-weight:700;font-size:14px;">WhatsApp Customer</a>
       </td></tr>
     </table>
   </body></html>`;
@@ -702,201 +369,526 @@ async function sendFirestoreEmail(payload, subject) {
       subject,
       text: [
         `Ref: ${payload.trackingCode}`,
-        `Mode: ${payload.serviceMode} ${payload.subService || ""}`.trim(),
-        `From: ${payload.loadingLocation}`,
-        `To: ${payload.unloadingLocation}`,
-        `Specs: ${payload.cargoSummary}`,
+        `Type: ${payload.subService}`,
+        `Loading: ${payload.loadingLocation}`,
+        `Unloading: ${payload.unloadingLocation}`,
+        `Truck: ${payload.sizeFeet} ft ${payload.bodyType}`,
+        `Tonnage: ${payload.tonnage} T`,
+        `Date: ${payload.pickupDate}`,
         `Phone: +91 ${payload.contactPhone}`,
-        payload.customerName ? `Name: ${payload.customerName}` : "",
-        payload.companyName ? `Company: ${payload.companyName}` : "",
-      ].filter(Boolean).join("\n"),
+      ].join("\n"),
       html: buildAlertEmailHtml(payload),
     },
   });
 }
 
-function showSuccess(payload) {
-  lastTrackingCode = payload.trackingCode;
-  if (quoteFormWrap) quoteFormWrap.hidden = true;
-  if (quoteSuccessWrap) quoteSuccessWrap.hidden = false;
+// ==================== REUSABLE STRICT 7-FIELD FORM CONTROLLER ====================
+function renderSevenFieldForm(idPrefix, mode) {
+  const isPtl = mode === "PTL";
+  const today = todayIso();
+  const optionsHtml = FEET_OPTIONS.map((o) => (
+    `<option value="${o.value}"${o.value === "14" ? " selected" : ""}>${escapeHtml(o.label)}</option>`
+  )).join("");
 
-  const setText = (id, val) => {
-    const el = document.getElementById(id);
-    if (el) el.textContent = val || "—";
-  };
-  setText("qs-code", payload.trackingCode);
-  setText("qs-mode", `${MODE_META[payload.serviceMode]?.label || payload.serviceMode}${payload.subService ? ` · ${payload.subService}` : ""}`);
-  setText("qs-phone", `+91 ${payload.contactPhone}`);
-  setText("qs-from", payload.loadingLocation);
-  setText("qs-to", payload.unloadingLocation);
-  setText("qs-specs", payload.cargoSummary);
-  setText("qs-est", payload.estimateText || payload.travelTime || "Confirmed on call");
+  return `
+    <div class="vt-grid-2">
+      <div class="vt-field form-field">
+        <label for="${idPrefix}-from">Loading location</label>
+        <input type="text" id="${idPrefix}-from" name="loadingLocation" required autocomplete="off" placeholder="e.g. Bangalore" />
+      </div>
+      <div class="vt-field form-field">
+        <label for="${idPrefix}-to">Unloading location</label>
+        <input type="text" id="${idPrefix}-to" name="unloadingLocation" required autocomplete="off" placeholder="e.g. Hyderabad" />
+      </div>
+    </div>
 
-  const waLink = document.getElementById("qs-wa-link");
-  if (waLink) {
-    const text = [
-      `Hello Verified Trucks! I just requested a quote (Ref: ${payload.trackingCode}).`,
-      `Mode: ${MODE_META[payload.serviceMode]?.label || payload.serviceMode}`,
-      `From: ${payload.loadingLocation}`,
-      `To: ${payload.unloadingLocation}`,
-      `Details: ${payload.cargoSummary}`,
-      `My Phone: ${payload.contactPhone}`,
-      "Please share the best confirmed rate.",
-    ].join("\n");
-    waLink.href = `https://wa.me/${DISPATCH_WA}?text=${encodeURIComponent(text)}`;
-  }
+    <div class="vt-grid-2 is-mobile-pair">
+      <div class="vt-field">
+        <label for="${idPrefix}-feet">Vehicle size (ft)</label>
+        <select id="${idPrefix}-feet" name="sizeFeet" required>
+          ${optionsHtml}
+        </select>
+      </div>
+      <div class="vt-field">
+        <label for="${idPrefix}-ton">Tonnage (MT)</label>
+        <input type="number" id="${idPrefix}-ton" name="tonnage" required min="0.1" max="50" step="0.1" inputmode="decimal" placeholder="e.g. 3.5" />
+      </div>
+    </div>
 
-  document.getElementById("quote")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    <div class="vt-grid-2">
+      <div class="vt-field">
+        <label id="${idPrefix}-body-label">Closed or Open vehicle</label>
+        <div class="vt-body-toggle" role="group" aria-labelledby="${idPrefix}-body-label">
+          <button type="button" class="vt-body-opt is-active" data-body-val="container">Closed</button>
+          <button type="button" class="vt-body-opt" data-body-val="open">Open</button>
+        </div>
+        <input type="hidden" name="bodyType" value="container" />
+      </div>
+      <div class="vt-field">
+        <label for="${idPrefix}-date">Loading date</label>
+        <input type="date" id="${idPrefix}-date" name="pickupDate" required min="${today}" value="${today}" />
+      </div>
+    </div>
+
+    <div class="vt-field">
+      <label for="${idPrefix}-phone">Contact phone number</label>
+      <div class="vt-phone-wrap">
+        <span class="vt-phone-prefix">+91</span>
+        <input type="tel" id="${idPrefix}-phone" name="contactPhone" required inputmode="numeric" maxlength="10" autocomplete="tel" placeholder="10-digit mobile number" />
+      </div>
+    </div>
+
+    <div class="vt-truck-preview" data-truck-preview>
+      <div class="vt-truck-thumb">
+        <img data-truck-img src="/assets/vehicles/tata-407-container.png" alt="Selected truck preview" referrerpolicy="no-referrer" />
+      </div>
+      <div class="vt-truck-info">
+        <strong data-truck-name>14 ft · Tata 407 · Closed</strong>
+        <span data-truck-meta>Ready for 10-min dispatch match</span>
+      </div>
+      <div class="vt-truck-est">
+        <strong data-est-price>Enter route</strong>
+        <span data-est-sub>${isPtl ? "PTL saves 50%" : "Full truck"}</span>
+      </div>
+    </div>
+
+    <p class="vt-form-msg" data-form-msg hidden role="alert"></p>
+
+    <button type="submit" class="vt-submit-btn${isPtl ? "" : " is-navy"}" data-submit-btn>
+      ${isPtl ? "Book PTL — Save 50% in 10 Min" : "Book Full Truck in 10 Min"}
+    </button>
+    <p class="vt-form-footnote">No login required · GST invoice &amp; digital LR included</p>
+  `;
 }
 
-quoteForm?.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  setQuoteMsg("");
+function mountBookingWidget(card) {
+  const widgetKey = card.dataset.bookingWidget || "widget";
+  const fixedMode = card.dataset.fixedMode || null;
+  let mode = fixedMode || card.dataset.defaultMode || "PTL";
+  let bodyType = "container";
+  let pickupPlace = null;
+  let dropPlace = null;
+  let resolvedRoute = null;
+  let routeSeq = 0;
+  let timerId = null;
 
-  const meta = MODE_META[activeMode];
-  const origin = originInput?.value.trim() || "";
-  const dest = destInput?.value.trim() || "";
-  const phone = digitsOnly(phoneInput?.value);
-  const needDest = meta.destRequired || (activeMode === "warehouse" && whType?.value === "Packers & Movers");
+  const formWrap = card.querySelector("[data-form-wrap]");
+  const confirmWrap = card.querySelector("[data-confirm-wrap]");
+  const form = card.querySelector("[data-booking-form]");
+  const formTitle = card.querySelector("[data-form-title]");
+  const formSubtitle = card.querySelector("[data-form-subtitle]");
+  const rateBadge = card.querySelector("[data-rate-badge]");
 
-  if (origin.length < 2) {
-    setQuoteMsg(`Please enter the ${meta.originLabel.toLowerCase()}.`);
-    originInput?.focus();
-    return;
-  }
-  if (needDest && dest.length < 2) {
-    setQuoteMsg(`Please enter the ${meta.destLabel.toLowerCase()}.`);
-    destInput?.focus();
-    return;
-  }
-  if (!/^\d{10}$/.test(phone)) {
-    setQuoteMsg("Please enter a valid 10-digit Indian mobile number.");
-    phoneInput?.focus();
-    return;
-  }
+  if (!form || !formWrap || !confirmWrap) return null;
 
-  qSubmitBtn.disabled = true;
-  setSubmitLabel("Submitting request…", false);
+  form.innerHTML = renderSevenFieldForm(`vt-${widgetKey}`, mode);
 
-  try {
-    // Quick optional coordinate resolution for road mode without slowing down user excessively
-    if (activeMode === "road" && (!pickupPlace || !dropPlace)) {
-      const resolveWithTimeout = (q) => Promise.race([
-        searchPlaces(q).then((hits) => hits[0] || null).catch(() => null),
-        new Promise((r) => setTimeout(() => r(null), 1600)),
-      ]);
-      const [p, d] = await Promise.all([
-        pickupPlace ? Promise.resolve(pickupPlace) : resolveWithTimeout(origin),
-        dropPlace ? Promise.resolve(dropPlace) : resolveWithTimeout(dest),
-      ]);
-      if (p) pickupPlace = p;
-      if (d) dropPlace = d;
-      if (pickupPlace && dropPlace && !resolvedRoute) {
-        resolvedRoute = await Promise.race([
-          drivingRoute(pickupPlace, dropPlace).catch(() => null),
-          new Promise((r) => setTimeout(() => r(null), 1800)),
-        ]);
-      }
+  const fromInput = form.querySelector('[name="loadingLocation"]');
+  const toInput = form.querySelector('[name="unloadingLocation"]');
+  const feetSelect = form.querySelector('[name="sizeFeet"]');
+  const tonInput = form.querySelector('[name="tonnage"]');
+  const bodyHidden = form.querySelector('[name="bodyType"]');
+  const dateInput = form.querySelector('[name="pickupDate"]');
+  const phoneInput = form.querySelector('[name="contactPhone"]');
+  const msgEl = form.querySelector("[data-form-msg]");
+  const submitBtn = form.querySelector("[data-submit-btn]");
+  const truckImg = form.querySelector("[data-truck-img]");
+  const truckName = form.querySelector("[data-truck-name]");
+  const truckMeta = form.querySelector("[data-truck-meta]");
+  const estPrice = form.querySelector("[data-est-price]");
+  const estSub = form.querySelector("[data-est-sub]");
+
+  function setMsg(text, kind = "error") {
+    if (!msgEl) return;
+    if (!text) {
+      msgEl.hidden = true;
+      msgEl.textContent = "";
+      return;
     }
+    msgEl.hidden = false;
+    msgEl.textContent = text;
+    msgEl.className = `vt-form-msg ${kind === "ok" ? "is-ok" : "is-error"}`;
+  }
 
-    const est = computeEstimate();
-    const trackingCode = makeTrackingCode();
-    const createdAtMs = Date.now();
-    const endsAt = createdAtMs + MARKET_MS;
-    const isRoadFtl = activeMode === "road" && roadType === "FTL";
-    const sizeFeet = isRoadFtl ? (roadSizeSelect?.value || "14") : "";
-    const bodyType = isRoadFtl ? (roadBodySelect?.value || "container") : "";
-    const vehicle = isRoadFtl ? (vehiclesFor(Number(sizeFeet) || 14, bodyType)[0] || null) : null;
-    const tonnage = isRoadFtl ? (roadWeightInput?.value.trim() || "") : (activeMode === "rail" ? (railWeight?.value || "") : "");
-    const weightKg = activeMode === "courier"
-      ? (Number(courierWeight?.value) || null)
-      : activeMode === "air"
-        ? (Number(airWeight?.value) || null)
-        : (activeMode === "road" && roadType === "PTL" ? (Number(digitsOnly(roadWeightInput?.value)) || null) : null);
+  function syncModeUi() {
+    const isPtl = mode === "PTL";
+    card.querySelectorAll("[data-switch-mode]").forEach((btn) => {
+      const active = btn.dataset.switchMode === mode;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-selected", active ? "true" : "false");
+    });
+    if (rateBadge && !fixedMode) {
+      rateBadge.textContent = isPtl ? "UP TO 50% OFF" : "DEDICATED TRUCK";
+    }
+    if (formTitle && !fixedMode) {
+      formTitle.textContent = isPtl ? "Book PTL — Save 50%" : "Book Full Truck (FTL)";
+    }
+    if (formSubtitle && !fixedMode) {
+      formSubtitle.textContent = isPtl
+        ? "7 details · Same safe transport at half the cost"
+        : "7 details · Dedicated vehicle booked in 10 min";
+    }
+    if (submitBtn && !submitBtn.disabled) {
+      submitBtn.classList.toggle("is-navy", !isPtl);
+      submitBtn.textContent = isPtl
+        ? "Book PTL — Save 50% in 10 Min"
+        : "Book Full Truck in 10 Min";
+    }
+    updatePreview();
+  }
 
-    const subService = activeMode === "road"
-      ? roadType
-      : activeMode === "courier"
-        ? (courierSpeed?.value || "Express Air")
-        : activeMode === "air"
-          ? (airScope?.value || "Domestic Air")
-          : activeMode === "sea"
-            ? (seaType?.value || "FCL 20 ft")
-            : activeMode === "rail"
-              ? (railType?.value || "Intermodal Container")
-              : (whType?.value || "Warehouse Storage");
+  function syncBodyUi() {
+    if (bodyHidden) bodyHidden.value = bodyType;
+    form.querySelectorAll("[data-body-val]").forEach((btn) => {
+      btn.classList.toggle("is-active", btn.dataset.bodyVal === bodyType);
+    });
+    updatePreview();
+  }
 
-    const finalDest = dest || (activeMode === "warehouse" ? subService : "");
-    const cargoSummary = buildCargoSummary();
-    const contactName = document.getElementById("q-name")?.value.trim() || currentUser?.displayName || "";
-    const companyName = document.getElementById("q-company")?.value.trim() || "";
-    const commodity = document.getElementById("q-commodity")?.value.trim() || "";
-    const pickupDate = document.getElementById("q-date")?.value.trim() || "";
-
-    const payload = {
-      trackingCode,
-      serviceMode: activeMode,
-      subService,
-      loadingLocation: origin,
-      unloadingLocation: finalDest,
-      pickupAddress: pickupPlace?.address || origin,
-      dropAddress: dropPlace?.address || finalDest,
-      pickupLat: Number.isFinite(pickupPlace?.lat) ? pickupPlace.lat : null,
-      pickupLng: Number.isFinite(pickupPlace?.lng) ? pickupPlace.lng : null,
-      dropLat: Number.isFinite(dropPlace?.lat) ? dropPlace.lat : null,
-      dropLng: Number.isFinite(dropPlace?.lng) ? dropPlace.lng : null,
-      distanceKm: est?.km ?? resolvedRoute?.km ?? null,
-      durationSec: Number.isFinite(resolvedRoute?.durationSec) ? resolvedRoute.durationSec : null,
-      travelTime: resolvedRoute?.durationSec ? formatTravelTime(resolvedRoute.durationSec) : (est?.transit || ""),
-      sizeFeet,
+  function currentEstimate() {
+    const km = resolvedRoute?.km ?? lookupKnownDistance(fromInput?.value, toInput?.value);
+    return calculateFares({
+      km,
+      feet: feetSelect?.value || "14",
       bodyType,
-      tonnage,
-      weightKg,
-      containerType: activeMode === "sea" ? subService : "",
-      packages: activeMode === "courier" ? (courierPkgs?.value || "") : "",
-      vehicleId: vehicle?.id || null,
-      vehicleName: vehicle?.name || "",
-      vehicleMake: vehicle?.make || "",
-      sizeClass: sizeFeet ? sizeClass(sizeFeet) : "",
-      cargoSummary,
-      commodity,
-      pickupDate,
-      estimatedPriceLow: est?.low ?? null,
-      estimatedPriceHigh: est?.high ?? null,
-      estimateText: est?.text || "",
-      contactPhone: phone,
-      customerName: contactName,
-      companyName,
-      customerEmail: currentUser?.email || "",
-      posterUid: currentUser?.uid || null,
-      customerUid: currentUser?.uid || null,
-      source: "platform-hero-quote",
-      createdAtMs,
-    };
+      mode,
+    });
+  }
 
-    // 1. Always persist to our backend API first (fast, zero-login, works offline from Firestore)
-    let serverOk = false;
+  function updatePreview() {
+    const feet = Number(feetSelect?.value) || 14;
+    const vehicle = vehiclesFor(feet, bodyType)[0] || { id: "tata-407", name: "Tata 407", make: "Tata", bodies: ["open", "container"], image: "tata-407" };
+    const src = vehicleSrc(vehicle, bodyType);
+    const bodyLabel = bodyType === "open" ? "Open" : "Closed";
+    if (truckImg && truckImg.getAttribute("src") !== src) {
+      truckImg.src = src;
+      truckImg.alt = `${feet} ft ${vehicle.name} ${bodyLabel}`;
+      truckImg.onerror = () => {
+        truckImg.onerror = null;
+        truckImg.src = bodyType === "open" ? "/assets/truck-open-medium.png" : "/assets/truck-container-medium.png";
+      };
+    }
+    if (truckName) {
+      truckName.textContent = `${feet} ft · ${vehicle.name} · ${bodyLabel}`;
+    }
+    const est = currentEstimate();
+    if (est) {
+      if (truckMeta) {
+        truckMeta.textContent = resolvedRoute?.durationSec
+          ? `${est.km} km · ~${formatTravelTime(resolvedRoute.durationSec)}`
+          : `${est.km} km · 10-min dispatch target`;
+      }
+      if (estPrice) estPrice.textContent = est.label;
+      if (estSub) estSub.textContent = est.sub;
+    } else {
+      if (truckMeta) truckMeta.textContent = "Ready for 10-min dispatch match";
+      if (estPrice) estPrice.textContent = "Enter route";
+      if (estSub) estSub.textContent = mode === "PTL" ? "PTL saves 50%" : "Full truck";
+    }
+  }
+
+  async function maybeFetchRoute() {
+    if (!pickupPlace || !dropPlace) {
+      resolvedRoute = null;
+      updatePreview();
+      return;
+    }
+    const seq = ++routeSeq;
     try {
-      const res = await fetch("/api/leads", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      const data = await parseJsonIfOk(res);
-      if (data?.ok) {
-        if (data.trackingCode) payload.trackingCode = data.trackingCode;
-        serverOk = true;
+      const r = await drivingRoute(pickupPlace, dropPlace);
+      if (seq === routeSeq) {
+        resolvedRoute = r;
+        updatePreview();
       }
     } catch {
-      serverOk = false;
+      if (seq === routeSeq) {
+        resolvedRoute = null;
+        updatePreview();
+      }
+    }
+  }
+
+  // Bind mode switch (Hero only)
+  card.querySelectorAll("[data-switch-mode]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      mode = btn.dataset.switchMode === "FTL" ? "FTL" : "PTL";
+      syncModeUi();
+    });
+  });
+
+  // Bind body toggle
+  form.querySelectorAll("[data-body-val]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      bodyType = btn.dataset.bodyVal === "open" ? "open" : "container";
+      syncBodyUi();
+    });
+  });
+
+  // Mappls place search
+  attachPlaceSearch(fromInput, (place) => {
+    pickupPlace = place;
+    maybeFetchRoute();
+    updatePreview();
+  });
+  attachPlaceSearch(toInput, (place) => {
+    dropPlace = place;
+    maybeFetchRoute();
+    updatePreview();
+  });
+
+  [fromInput, toInput, feetSelect, tonInput].forEach((el) => {
+    el?.addEventListener("input", updatePreview);
+    el?.addEventListener("change", updatePreview);
+  });
+
+  phoneInput?.addEventListener("input", () => {
+    phoneInput.value = digitsOnly(phoneInput.value).slice(0, 10);
+  });
+
+  function showConfirmation(payload) {
+    if (timerId) clearInterval(timerId);
+    const endsAt = Date.now() + TEN_MIN;
+    const circumference = 2 * Math.PI * 30;
+    const isPtl = payload.subService === "PTL";
+    const waText = [
+      `Hello Verified Trucks! I just booked a ${isPtl ? "PTL (Save 50%)" : "FTL (Full Truck)"} request.`,
+      `Tracking ID: ${payload.trackingCode}`,
+      `Loading: ${payload.loadingLocation}`,
+      `Unloading: ${payload.unloadingLocation}`,
+      `Vehicle: ${payload.sizeFeet} ft ${payload.bodyType === "open" ? "Open" : "Closed / Container"}`,
+      `Tonnage: ${payload.tonnage} T`,
+      `Loading Date: ${payload.pickupDate}`,
+      `Phone: ${payload.contactPhone}`,
+      "Please share the confirmed rate within 10 minutes.",
+    ].join("\n");
+
+    confirmWrap.innerHTML = `
+      <div class="vt-confirm-wrap">
+        <div class="vt-confirm-head">
+          <div class="vt-stopwatch" aria-label="10 minute dispatch countdown">
+            <svg viewBox="0 0 72 72">
+              <circle class="vt-sw-track" cx="36" cy="36" r="30" />
+              <circle class="vt-sw-ring" cx="36" cy="36" r="30" data-sw-ring />
+            </svg>
+            <div class="vt-sw-time" data-sw-time>10:00</div>
+          </div>
+          <div>
+            <h3>Matching your truck now</h3>
+            <p>Our dispatch desk is finding the best ${isPtl ? "50% lower-cost PTL" : "dedicated FTL"} vehicle for your 10-min match.</p>
+          </div>
+        </div>
+
+        <div class="vt-ref-bar">
+          <div>
+            <span>Tracking Reference ID</span>
+            <strong>${escapeHtml(payload.trackingCode)}</strong>
+          </div>
+          <button type="button" class="vt-copy-btn" data-copy-ref>Copy ID</button>
+        </div>
+
+        <dl class="vt-confirm-dl">
+          <div><dt>Type</dt><dd>${isPtl ? "PTL (Save 50%)" : "FTL (Full Truck)"}</dd></div>
+          <div><dt>Loading Date</dt><dd>${escapeHtml(formatReadableDate(payload.pickupDate))}</dd></div>
+          <div><dt>Loading</dt><dd>${escapeHtml(payload.loadingLocation)}</dd></div>
+          <div><dt>Unloading</dt><dd>${escapeHtml(payload.unloadingLocation)}</dd></div>
+          <div><dt>Truck &amp; Body</dt><dd>${escapeHtml(payload.sizeFeet)} ft · ${payload.bodyType === "open" ? "Open" : "Closed"}</dd></div>
+          <div><dt>Tonnage</dt><dd class="vt-mono">${escapeHtml(payload.tonnage)} T</dd></div>
+          <div><dt>Phone</dt><dd class="vt-mono">+91 ${escapeHtml(payload.contactPhone)}</dd></div>
+          <div><dt>Est. Fare</dt><dd class="vt-mono">${escapeHtml(payload.estimateText || "On call")}</dd></div>
+        </dl>
+
+        <div class="vt-confirm-actions">
+          <a href="https://wa.me/${DISPATCH_WA}?text=${encodeURIComponent(waText)}" target="_blank" rel="noopener noreferrer" class="vt-btn-wa">Send Details on WhatsApp</a>
+          <a href="tel:+919113265599" class="vt-btn-ghost-light">Call Dispatch: +91 91132 65599</a>
+        </div>
+
+        <div class="vt-confirm-foot">
+          <button type="button" class="vt-text-btn" data-book-another>Book another shipment</button>
+          <a href="/profile.html">View in Profile →</a>
+        </div>
+      </div>
+    `;
+
+    formWrap.hidden = true;
+    confirmWrap.hidden = false;
+
+    const ringEl = confirmWrap.querySelector("[data-sw-ring]");
+    const timeEl = confirmWrap.querySelector("[data-sw-time]");
+    if (ringEl) {
+      ringEl.style.strokeDasharray = String(circumference);
+      ringEl.style.strokeDashoffset = "0";
     }
 
-    // 2. Persist to Firestore (loads + leads + mail alert) in parallel without blocking UX
-    let fsOk = false;
+    const tick = () => {
+      const rem = Math.max(0, endsAt - Date.now());
+      if (timeEl) timeEl.textContent = formatMmSs(rem);
+      if (ringEl) {
+        const elapsed = TEN_MIN - rem;
+        ringEl.style.strokeDashoffset = String(circumference * (elapsed / TEN_MIN));
+      }
+      if (rem <= 0 && timerId) {
+        clearInterval(timerId);
+        timerId = null;
+      }
+    };
+    tick();
+    timerId = setInterval(tick, 1000);
+
+    confirmWrap.querySelector("[data-copy-ref]")?.addEventListener("click", async (ev) => {
+      const b = ev.currentTarget;
+      try {
+        await navigator.clipboard.writeText(payload.trackingCode);
+        b.textContent = "Copied";
+        setTimeout(() => { b.textContent = "Copy ID"; }, 1800);
+      } catch {
+        b.textContent = payload.trackingCode;
+      }
+    });
+
+    confirmWrap.querySelector("[data-book-another]")?.addEventListener("click", () => {
+      if (timerId) {
+        clearInterval(timerId);
+        timerId = null;
+      }
+      confirmWrap.hidden = true;
+      formWrap.hidden = false;
+      form.reset();
+      if (dateInput) dateInput.value = todayIso();
+      bodyType = "container";
+      pickupPlace = null;
+      dropPlace = null;
+      resolvedRoute = null;
+      syncBodyUi();
+      syncModeUi();
+      fromInput?.focus();
+    });
+
+    card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    setMsg("");
+
+    const origin = fromInput.value.trim();
+    const dest = toInput.value.trim();
+    const sizeFeet = feetSelect.value;
+    const tonnageNum = Number(tonInput.value);
+    const pickupDate = dateInput.value.trim();
+    const contactPhone = digitsOnly(phoneInput.value);
+
+    if (origin.length < 2) {
+      setMsg("Please enter the loading location.");
+      fromInput.focus();
+      return;
+    }
+    if (dest.length < 2) {
+      setMsg("Please enter the unloading location.");
+      toInput.focus();
+      return;
+    }
+    if (!Number.isFinite(tonnageNum) || tonnageNum <= 0 || tonnageNum > 50) {
+      setMsg("Please enter a valid tonnage (0.1 to 50 MT).");
+      tonInput.focus();
+      return;
+    }
+    if (!pickupDate) {
+      setMsg("Please choose your required loading date.");
+      dateInput.focus();
+      return;
+    }
+    if (!/^\d{10}$/.test(contactPhone)) {
+      setMsg("Please enter a valid 10-digit contact phone number.");
+      phoneInput.focus();
+      return;
+    }
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Confirming your 10-min slot…";
+
     try {
-      let loadId = payload.trackingCode;
-      if (activeMode === "road") {
-        // Respect firestore.rules: contactPhone MUST NOT be included on /loads
+      // Attempt fast place/distance enrichment without delaying the lead
+      if (!pickupPlace || !dropPlace) {
+        const quickFind = (q) => Promise.race([
+          searchPlaces(q).then((hits) => hits[0] || null).catch(() => null),
+          new Promise((r) => setTimeout(() => r(null), 1400)),
+        ]);
+        const [p, d] = await Promise.all([
+          pickupPlace ? Promise.resolve(pickupPlace) : quickFind(origin),
+          dropPlace ? Promise.resolve(dropPlace) : quickFind(dest),
+        ]);
+        if (p) pickupPlace = p;
+        if (d) dropPlace = d;
+        if (pickupPlace && dropPlace && !resolvedRoute) {
+          resolvedRoute = await Promise.race([
+            drivingRoute(pickupPlace, dropPlace).catch(() => null),
+            new Promise((r) => setTimeout(() => r(null), 1600)),
+          ]);
+        }
+      }
+
+      const est = currentEstimate();
+      const trackingCode = makeTrackingCode();
+      const createdAtMs = Date.now();
+      const endsAt = createdAtMs + MARKET_MS;
+      const vehicle = vehiclesFor(Number(sizeFeet) || 14, bodyType)[0] || null;
+      const bodyLabel = bodyType === "open" ? "Open" : "Closed / Container";
+
+      const payload = {
+        trackingCode,
+        serviceMode: "road",
+        subService: mode,
+        loadingLocation: origin,
+        unloadingLocation: dest,
+        pickupAddress: pickupPlace?.address || origin,
+        dropAddress: dropPlace?.address || dest,
+        pickupLat: Number.isFinite(pickupPlace?.lat) ? pickupPlace.lat : null,
+        pickupLng: Number.isFinite(pickupPlace?.lng) ? pickupPlace.lng : null,
+        dropLat: Number.isFinite(dropPlace?.lat) ? dropPlace.lat : null,
+        dropLng: Number.isFinite(dropPlace?.lng) ? dropPlace.lng : null,
+        distanceKm: est?.km ?? resolvedRoute?.km ?? null,
+        durationSec: Number.isFinite(resolvedRoute?.durationSec) ? resolvedRoute.durationSec : null,
+        travelTime: resolvedRoute?.durationSec ? formatTravelTime(resolvedRoute.durationSec) : "",
+        sizeFeet,
+        bodyType,
+        tonnage: String(tonnageNum),
+        vehicleId: vehicle?.id || null,
+        vehicleName: vehicle?.name || "",
+        vehicleMake: vehicle?.make || "",
+        sizeClass: sizeClass(sizeFeet),
+        pickupDate,
+        cargoSummary: `${mode} · ${sizeFeet} ft ${bodyLabel} · ${tonnageNum} T · ${pickupDate}`,
+        estimatedPriceLow: est?.low ?? null,
+        estimatedPriceHigh: est?.high ?? null,
+        estimateText: est ? `${formatInr(est.low)} – ${formatInr(est.high)}` : "",
+        contactPhone,
+        customerEmail: currentUser?.email || "",
+        posterUid: currentUser?.uid || null,
+        customerUid: currentUser?.uid || null,
+        source: `web-${widgetKey}-${mode.toLowerCase()}`,
+        createdAtMs,
+      };
+
+      // 1. Always persist to backend API
+      let serverOk = false;
+      try {
+        const res = await fetch("/api/leads", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await parseJsonIfOk(res);
+        if (data?.ok) {
+          if (data.trackingCode) payload.trackingCode = data.trackingCode;
+          serverOk = true;
+        }
+      } catch {
+        serverOk = false;
+      }
+
+      // 2. Sync to Firestore (strictly omitting contactPhone on /loads per firestore.rules)
+      let fsOk = false;
+      try {
         const loadRef = await addDoc(collection(db, "loads"), {
           loadingLocation: payload.loadingLocation,
           unloadingLocation: payload.unloadingLocation,
@@ -909,13 +901,14 @@ quoteForm?.addEventListener("submit", async (e) => {
           distanceKm: payload.distanceKm,
           durationSec: payload.durationSec,
           travelTime: payload.travelTime,
-          serviceMode: payload.serviceMode,
+          serviceMode: "road",
           subService: payload.subService,
           trackingCode: payload.trackingCode,
           sizeFt: Number(sizeFeet) || 14,
-          sizeFeet: sizeFeet || "",
-          bodyType: bodyType || "",
-          tonnage: tonnage || "",
+          sizeFeet,
+          bodyType,
+          tonnage: String(tonnageNum),
+          pickupDate,
           vehicleId: payload.vehicleId,
           vehicleName: payload.vehicleName,
           vehicleMake: payload.vehicleMake,
@@ -927,131 +920,190 @@ quoteForm?.addEventListener("submit", async (e) => {
           lowestBidAmount: null,
           posterUid: payload.posterUid,
           customerUid: payload.customerUid,
-          customerEmail: payload.customerEmail || null,
-          customerName: payload.customerName || null,
           createdAt: serverTimestamp(),
           createdAtMs,
         });
-        loadId = loadRef.id;
+
+        const leadRef = await addDoc(collection(db, "leads"), {
+          ...payload,
+          loadId: loadRef.id,
+          booked: false,
+          status: "searching",
+          timerEndsAt: endsAt,
+          page: window.location.pathname,
+          createdAt: serverTimestamp(),
+        });
+        fsOk = Boolean(leadRef?.id);
+
+        await sendFirestoreEmail(
+          payload,
+          `New 10-Min ${payload.subService} Lead: ${payload.loadingLocation} → ${payload.unloadingLocation} (${payload.trackingCode})`
+        ).catch(() => {});
+      } catch {
+        fsOk = false;
       }
 
-      const leadRef = await addDoc(collection(db, "leads"), {
-        ...payload,
-        loadId,
-        booked: false,
-        status: "searching",
-        timerEndsAt: endsAt,
-        page: window.location.pathname,
-        createdAt: serverTimestamp(),
-      });
-      fsOk = Boolean(leadRef?.id);
+      if (!serverOk && !fsOk) {
+        setMsg("Could not submit due to a network error. Please call +91 91132 65599 directly.");
+        return;
+      }
 
-      await sendFirestoreEmail(
-        payload,
-        `New ${meta.label} Lead: ${payload.loadingLocation} → ${payload.unloadingLocation} (${payload.trackingCode})`
-      ).catch(() => {});
-    } catch {
-      fsOk = false;
+      trackGtagLead(payload.subService, `${origin} -> ${dest}`);
+      showConfirmation(payload);
+    } finally {
+      submitBtn.disabled = false;
+      syncModeUi();
     }
+  });
 
-    if (!serverOk && !fsOk) {
-      setQuoteMsg("Could not submit right now due to a network error. Please call +91 91132 65599 directly.");
-      return;
+  function prefill({ targetMode, from, to, feet, body, tonnage } = {}) {
+    if (timerId) {
+      clearInterval(timerId);
+      timerId = null;
     }
+    if (!confirmWrap.hidden) {
+      confirmWrap.hidden = true;
+      formWrap.hidden = false;
+    }
+    if (targetMode && !fixedMode) {
+      mode = targetMode.toUpperCase() === "FTL" ? "FTL" : "PTL";
+    }
+    if (from && fromInput) {
+      fromInput.value = from;
+      pickupPlace = null;
+    }
+    if (to && toInput) {
+      toInput.value = to;
+      dropPlace = null;
+    }
+    if (feet && feetSelect) {
+      const hasOpt = Array.from(feetSelect.options).some((o) => o.value === String(feet));
+      if (hasOpt) feetSelect.value = String(feet);
+    }
+    if (body && (body === "open" || body === "container")) {
+      bodyType = body;
+      syncBodyUi();
+    }
+    if (tonnage && tonInput) {
+      tonInput.value = String(tonnage);
+    }
+    resolvedRoute = null;
+    syncModeUi();
+    updatePreview();
+    card.scrollIntoView({ behavior: "smooth", block: "center" });
+    setTimeout(() => {
+      if (from && to && !tonInput.value) tonInput.focus();
+      else if (from && to && phoneInput) phoneInput.focus();
+      else fromInput?.focus();
+    }, 340);
+  }
 
-    trackGtagLead(activeMode, `${origin} -> ${finalDest}`);
-    showSuccess(payload);
-  } finally {
-    qSubmitBtn.disabled = false;
-    setMode(activeMode);
-  }
-});
-
-document.getElementById("qs-copy-btn")?.addEventListener("click", async (e) => {
-  const btn = e.currentTarget;
-  if (!lastTrackingCode) return;
-  try {
-    await navigator.clipboard.writeText(lastTrackingCode);
-    btn.textContent = "Copied";
-    setTimeout(() => { btn.textContent = "Copy ID"; }, 1800);
-  } catch {
-    btn.textContent = lastTrackingCode;
-  }
-});
-
-document.getElementById("qs-new-btn")?.addEventListener("click", () => {
-  if (quoteSuccessWrap) quoteSuccessWrap.hidden = true;
-  if (quoteFormWrap) quoteFormWrap.hidden = false;
-  quoteForm?.reset();
-  pickupPlace = null;
-  dropPlace = null;
-  resolvedRoute = null;
-  setMode("road");
-  originInput?.focus();
-});
-
-// ==================== SERVICE CARDS -> SELECT MODE ====================
-function jumpToQuote({ mode = "road", from = "", to = "", size = "", body = "", scope = "" } = {}) {
-  if (quoteSuccessWrap && !quoteSuccessWrap.hidden) {
-    quoteSuccessWrap.hidden = true;
-    quoteFormWrap.hidden = false;
-  }
-  setMode(mode);
-  if (mode === "road") {
-    roadType = "FTL";
-    syncRoadSubType();
-  }
-  if (from && originInput) {
-    originInput.value = from;
-    pickupPlace = null;
-  }
-  if (to && destInput) {
-    destInput.value = to;
-    dropPlace = null;
-  }
-  if (size && roadSizeSelect) roadSizeSelect.value = size;
-  if (body && roadBodySelect) roadBodySelect.value = body;
-  if (scope && airScope) airScope.value = scope;
-  resolvedRoute = null;
-  updateEstimate();
-  document.getElementById("quote")?.scrollIntoView({ behavior: "smooth", block: "center" });
-  setTimeout(() => {
-    if (from && to && phoneInput) phoneInput.focus();
-    else if (originInput) originInput.focus();
-  }, 320);
+  syncBodyUi();
+  syncModeUi();
+  return { prefill };
 }
 
-document.querySelectorAll("[data-select-mode]").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    jumpToQuote({ mode: btn.dataset.selectMode });
-  });
+document.querySelectorAll("[data-booking-widget]").forEach((el) => {
+  const key = el.dataset.bookingWidget;
+  const ctrl = mountBookingWidget(el);
+  if (ctrl) controllers.set(key, ctrl);
 });
 
-// ==================== CORRIDORS & FLEET TABLE ====================
+// ==================== INTERACTIVE FTL VS PTL 50% SAVINGS CALCULATOR ====================
+const calcRoute = document.getElementById("calc-route");
+const calcFeet = document.getElementById("calc-feet");
+const calcTon = document.getElementById("calc-tonnage");
+const calcTonLabel = document.getElementById("calc-ton-label");
+const calcFtlPrice = document.getElementById("calc-ftl-price");
+const calcPtlPrice = document.getElementById("calc-ptl-price");
+const calcFtlBar = document.getElementById("calc-ftl-bar");
+const calcPtlBar = document.getElementById("calc-ptl-bar");
+const calcSaveAmt = document.getElementById("calc-save-amt");
+const calcApplyBtn = document.getElementById("calc-apply-btn");
+
+function updateSavingsCalc() {
+  if (!calcRoute || !calcFeet || !calcTon) return;
+  const [kmStr, from, to] = (calcRoute.value || "570|Bangalore|Hyderabad").split("|");
+  const km = Number(kmStr) || 570;
+  const ft = Number(calcFeet.value) || 14;
+  const ton = Number(calcTon.value) || 3;
+  if (calcTonLabel) calcTonLabel.textContent = `${ton} T`;
+
+  const perKm = PER_KM_RATE[ft] || 27;
+  const minBase = MIN_FTL_BASE[ft] || 3800;
+  const tonFactor = 1 + Math.max(0, ton - 3) * 0.025;
+  const ftl = Math.round((Math.max(minBase, km * perKm) * tonFactor) / 250) * 250;
+  const ptl = Math.round((ftl * 0.5) / 100) * 100;
+  const save = ftl - ptl;
+
+  if (calcFtlPrice) calcFtlPrice.textContent = formatInr(ftl);
+  if (calcPtlPrice) calcPtlPrice.textContent = formatInr(ptl);
+  if (calcSaveAmt) calcSaveAmt.textContent = `Save ${formatInr(save)} (50%)`;
+  if (calcFtlBar) calcFtlBar.style.transform = "scaleX(1)";
+  if (calcPtlBar) calcPtlBar.style.transform = `scaleX(${Math.max(0.2, ptl / Math.max(1, ftl))})`;
+
+  return { from, to, ft, ton };
+}
+
+[calcRoute, calcFeet, calcTon].forEach((el) => {
+  el?.addEventListener("input", updateSavingsCalc);
+  el?.addEventListener("change", updateSavingsCalc);
+});
+updateSavingsCalc();
+
+calcApplyBtn?.addEventListener("click", () => {
+  const vals = updateSavingsCalc();
+  const target = controllers.get("ptl") || controllers.get("hero");
+  if (target && vals) {
+    target.prefill({
+      targetMode: "PTL",
+      from: vals.from,
+      to: vals.to,
+      feet: vals.ft,
+      tonnage: vals.ton,
+      body: "container",
+    });
+  }
+});
+
+// ==================== CORRIDOR & FLEET TABLE ====================
 const rateTableWrap = document.getElementById("vt-rate-table-wrap");
 
 function renderRateTable(tab) {
-  activeRateTab = tab;
   document.querySelectorAll("[data-rate-tab]").forEach((btn) => {
     const active = btn.dataset.rateTab === tab;
     btn.classList.toggle("is-active", active);
     btn.setAttribute("aria-selected", active ? "true" : "false");
   });
-  const data = RATE_DATA[tab] || RATE_DATA.road;
+  const data = RATE_DATA[tab] || RATE_DATA.ptl;
   if (!rateTableWrap) return;
 
   const ths = data.headers.map((h) => `<th>${escapeHtml(h)}</th>`).join("");
   const trs = data.rows.map((row, idx) => {
-    const firstCol = row.label
-      ? `<td class="vt-route-cell">${escapeHtml(row.label)}</td>`
-      : `<td class="vt-route-cell">${escapeHtml(row.from)}<span class="vt-route-arrow" aria-hidden="true">→</span>${escapeHtml(row.to)}</td>`;
-    const btnText = tab === "fleet" ? "Book This Truck" : "Get Rate";
+    if (tab === "ptl") {
+      return `<tr>
+        <td class="vt-route-cell">${escapeHtml(row.from)}<span class="vt-route-arrow" aria-hidden="true">→</span>${escapeHtml(row.to)}</td>
+        <td class="vt-mono">${escapeHtml(row.dist)}</td>
+        <td class="vt-mono vt-strike">${escapeHtml(row.ftl)}</td>
+        <td class="vt-save-num">${escapeHtml(row.ptl)}</td>
+        <td><button type="button" class="vt-row-btn" data-rate-pick="${idx}">Book PTL 50% Off</button></td>
+      </tr>`;
+    }
+    if (tab === "ftl") {
+      return `<tr>
+        <td class="vt-route-cell">${escapeHtml(row.from)}<span class="vt-route-arrow" aria-hidden="true">→</span>${escapeHtml(row.to)}</td>
+        <td class="vt-mono">${escapeHtml(row.dist)}</td>
+        <td class="vt-num">${escapeHtml(row.col3)}</td>
+        <td class="vt-mono">${escapeHtml(row.col4)}</td>
+        <td><button type="button" class="vt-row-btn" data-rate-pick="${idx}">Book FTL</button></td>
+      </tr>`;
+    }
     return `<tr>
-      ${firstCol}
-      <td class="vt-num">${escapeHtml(row.c2)}</td>
-      <td class="vt-num">${escapeHtml(row.c3)}</td>
-      <td class="vt-num">${escapeHtml(row.c4)}</td>
-      <td><button type="button" class="vt-row-btn" data-rate-pick="${idx}">${btnText}</button></td>
+      <td class="vt-route-cell">${escapeHtml(row.label)}</td>
+      <td class="vt-mono">${escapeHtml(row.col2)}</td>
+      <td class="vt-num">${escapeHtml(row.col3)}</td>
+      <td>${escapeHtml(row.col4)}</td>
+      <td><button type="button" class="vt-row-btn" data-rate-pick="${idx}">Book This Truck</button></td>
     </tr>`;
   }).join("");
 
@@ -1060,13 +1112,15 @@ function renderRateTable(tab) {
     btn.addEventListener("click", () => {
       const row = data.rows[Number(btn.dataset.ratePick)];
       if (!row) return;
-      jumpToQuote({
-        mode: row.mode,
+      const target = row.mode === "PTL"
+        ? (controllers.get("ptl") || controllers.get("hero"))
+        : (controllers.get("ftl") || controllers.get("hero"));
+      target?.prefill({
+        targetMode: row.mode,
         from: row.from || "",
         to: row.to || "",
-        size: row.size || "",
-        body: row.body || "",
-        scope: row.scope || "",
+        feet: row.feet || "14",
+        body: row.body || "container",
       });
     });
   });
@@ -1075,9 +1129,9 @@ function renderRateTable(tab) {
 document.querySelectorAll("[data-rate-tab]").forEach((btn) => {
   btn.addEventListener("click", () => renderRateTable(btn.dataset.rateTab));
 });
-renderRateTable("road");
+renderRateTable("ptl");
 
-// ==================== LIVE SHIPMENT TRACKER ====================
+// ==================== INLINE LIVE SHIPMENT TRACKER ====================
 const trackForm = document.getElementById("vt-track-form");
 const trackInput = document.getElementById("t-query");
 const trackResults = document.getElementById("t-results");
@@ -1086,8 +1140,8 @@ const trackBtn = document.getElementById("t-submit-btn");
 function safeFromFirestoreLead(id, d) {
   const pct = Number.isFinite(Number(d.tripProgressPct))
     ? Math.max(0, Math.min(100, Math.round(Number(d.tripProgressPct))))
-    : (d.booked ? 10 : 5);
-  let stage = "Quote Requested";
+    : (d.booked ? 15 : 8);
+  let stage = "Matching Truck (10-Min Window)";
   if (pct >= 100 || d.tripPhase === "reached") stage = "Delivered / Reached";
   else if (pct >= 75) stage = "Approaching Destination";
   else if (pct >= 25 || d.driverAddress) stage = "In Transit";
@@ -1096,8 +1150,7 @@ function safeFromFirestoreLead(id, d) {
   return {
     id,
     trackingCode: d.trackingCode || d.loadId || id,
-    serviceMode: d.serviceMode || "road",
-    subService: d.subService || "",
+    subService: d.subService || "PTL",
     from: d.loadingLocation || "",
     to: d.unloadingLocation || "",
     stage,
@@ -1105,7 +1158,6 @@ function safeFromFirestoreLead(id, d) {
     pct,
     currentAddress: d.driverAddress || d.driverShortPlace || "",
     vehicleNumber: d.assignedVehicleNumber || d.lr?.vehicleNo || "",
-    hasLr: Boolean(d.lr?.lrNo || d.lrNo),
     lrNo: d.lr?.lrNo || d.lrNo || "",
     updatedAtMs: Number(d.driverLocationUpdatedAtMs || d.createdAtMs || 0),
   };
@@ -1115,35 +1167,35 @@ function renderTrackResults(items, q) {
   if (!trackResults) return;
   trackResults.hidden = false;
   if (!items.length) {
-    trackResults.innerHTML = `<p class="vt-track-empty">No shipment found for <strong>${escapeHtml(q)}</strong>. Check the Tracking ID or LR number, or call our 24/7 dispatch desk at <a href="tel:+919113265599">+91 91132 65599</a>.</p>`;
+    trackResults.innerHTML = `<p class="vt-track-empty">No shipment found for <strong>${escapeHtml(q)}</strong>. Check your Tracking ID or LR number, or call <a href="tel:+919113265599">+91 91132 65599</a>.</p>`;
     return;
   }
   trackResults.innerHTML = items.map((item) => {
-    const modeLabel = MODE_META[item.serviceMode]?.label || (item.serviceMode === "callback" ? "Callback Request" : "Freight");
     const done = item.pct >= 100;
-    const updated = formatRelativeOrDate(item.updatedAtMs);
+    const updated = formatDateTime(item.updatedAtMs);
     const locLine = item.currentAddress
       ? `Last reached: ${item.currentAddress}`
-      : (item.pct <= 10 ? "Dispatch desk reviewing & assigning vehicle" : item.statusLabel);
+      : item.statusLabel;
     return `
       <article class="vt-track-item">
         <div class="vt-track-top">
           <div>
             <h3 class="vt-track-route">${escapeHtml(item.from || "Origin")} <span class="vt-route-arrow" aria-hidden="true">→</span> ${escapeHtml(item.to || "Destination")}</h3>
             <div class="vt-track-meta">
-              <span class="vt-mono">${escapeHtml(item.trackingCode)}</span> · ${escapeHtml(modeLabel)}${item.subService ? ` (${escapeHtml(item.subService)})` : ""}${item.vehicleNumber ? ` · Vehicle <span class="vt-mono">${escapeHtml(item.vehicleNumber)}</span>` : ""}${item.lrNo ? ` · LR <span class="vt-mono">${escapeHtml(item.lrNo)}</span>` : ""}
+              <span class="vt-mono">${escapeHtml(item.trackingCode)}</span> · ${escapeHtml(item.subService || "Road")}${item.vehicleNumber ? ` · Vehicle <span class="vt-mono">${escapeHtml(item.vehicleNumber)}</span>` : ""}${item.lrNo ? ` · LR <span class="vt-mono">${escapeHtml(item.lrNo)}</span>` : ""}
             </div>
           </div>
-          <span class="vt-track-stage ${done ? "is-done" : ""}">${escapeHtml(item.stage)} · ${item.pct}%</span>
+          <span class="vt-track-stage${done ? " is-done" : ""}">${escapeHtml(item.stage)} · ${item.pct}%</span>
         </div>
         <div class="vt-progress-track" role="progressbar" aria-valuenow="${item.pct}" aria-valuemin="0" aria-valuemax="100">
-          <div class="vt-progress-fill ${done ? "is-done" : ""}" style="width:${item.pct}%"></div>
+          <div class="vt-progress-fill${done ? " is-done" : ""}" style="width:${item.pct}%"></div>
         </div>
         <div class="vt-track-foot">
           <span>${escapeHtml(locLine)}</span>
-          <span>${updated ? `Updated ${escapeHtml(updated)} · ` : ""}<a href="/profile.html" class="vt-section-link">Full details in Profile →</a></span>
+          <span>${updated ? `Updated ${escapeHtml(updated)} · ` : ""}<a href="/profile.html" class="vt-section-link">Full details →</a></span>
         </div>
-      </article>`;
+      </article>
+    `;
   }).join("");
 }
 
@@ -1152,7 +1204,7 @@ trackForm?.addEventListener("submit", async (e) => {
   const q = trackInput?.value.trim() || "";
   if (q.length < 4) {
     trackResults.hidden = false;
-    trackResults.innerHTML = `<p class="vt-track-empty">Please enter a Tracking ID (e.g. VT-84K29M), LR number, or 10-digit mobile number.</p>`;
+    trackResults.innerHTML = `<p class="vt-track-empty">Enter a Tracking ID (e.g. VT-84K29M), LR number, or 10-digit mobile number.</p>`;
     return;
   }
   trackBtn.disabled = true;
@@ -1162,155 +1214,61 @@ trackForm?.addEventListener("submit", async (e) => {
   try {
     const res = await fetch(`/api/track?q=${encodeURIComponent(q)}`, { cache: "no-store" });
     const data = await parseJsonIfOk(res);
-    if (data?.ok) {
-      (data.results || []).forEach((item) => {
-        byKey.set(String(item.trackingCode || item.id).toUpperCase(), item);
+    if (data?.ok && Array.isArray(data.results)) {
+      data.results.forEach((item) => {
+        byKey.set(item.trackingCode || item.id, item);
       });
     }
   } catch {
-    /* ignore */
+    /* Fall through to Firestore */
   }
 
   try {
-    const qUpper = q.toUpperCase();
-    const qDigits = digitsOnly(q);
-    const leadsCol = collection(db, "leads");
-    const queries = [
-      query(leadsCol, where("trackingCode", "==", qUpper), limit(3)),
-      query(leadsCol, where("lrNo", "==", q), limit(3)),
-      query(leadsCol, where("loadId", "==", q), limit(3)),
-    ];
-    if (qDigits.length === 10) {
-      queries.push(query(leadsCol, where("contactPhone", "==", qDigits), limit(5)));
-    }
-    const snaps = await Promise.allSettled(queries.map((qr) => getDocs(qr)));
-    snaps.forEach((s) => {
-      if (s.status !== "fulfilled") return;
-      s.value.forEach((docSnap) => {
-        const d = docSnap.data();
-        if (d.status === "deleted") return;
-        const item = safeFromFirestoreLead(docSnap.id, d);
-        const key = String(item.trackingCode || item.id).toUpperCase();
-        const prev = byKey.get(key);
-        if (!prev || item.updatedAtMs > prev.updatedAtMs) {
-          byKey.set(key, item);
-        }
-      });
+    const upper = q.toUpperCase();
+    const digits = digitsOnly(q);
+    const snap = digits.length === 10
+      ? await getDocs(query(collection(db, "leads"), where("contactPhone", "==", digits), limit(5)))
+      : await getDocs(query(collection(db, "leads"), where("trackingCode", "==", upper), limit(5)));
+    snap.forEach((docSnap) => {
+      const item = safeFromFirestoreLead(docSnap.id, docSnap.data());
+      if (!byKey.has(item.trackingCode)) byKey.set(item.trackingCode, item);
     });
   } catch {
     /* ignore */
   }
 
-  const list = Array.from(byKey.values()).sort((a, b) => (b.updatedAtMs || 0) - (a.updatedAtMs || 0)).slice(0, 5);
-  renderTrackResults(list, q);
   trackBtn.disabled = false;
   trackBtn.textContent = "Track Shipment";
+  renderTrackResults(Array.from(byKey.values()).slice(0, 5), q);
 });
 
-// ==================== INSTANT CALLBACK FORM ====================
-const cbForm = document.getElementById("vt-callback-form");
-const cbPhone = document.getElementById("cb-phone");
-const cbName = document.getElementById("cb-name");
-const cbService = document.getElementById("cb-service");
-const cbBtn = document.getElementById("cb-submit-btn");
-const cbMsg = document.getElementById("cb-msg");
-
-cbPhone?.addEventListener("input", () => {
-  cbPhone.value = digitsOnly(cbPhone.value).slice(0, 10);
-});
-
-cbForm?.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const phone = digitsOnly(cbPhone?.value);
-  const name = cbName?.value.trim() || "";
-  const service = cbService?.value || "Road Freight";
-
-  if (!/^\d{10}$/.test(phone)) {
-    cbMsg.hidden = false;
-    cbMsg.className = "vt-callback-msg is-error";
-    cbMsg.textContent = "Please enter a valid 10-digit mobile number.";
-    cbPhone?.focus();
-    return;
-  }
-
-  cbBtn.disabled = true;
-  cbBtn.textContent = "Requesting…";
-  const trackingCode = makeTrackingCode();
-  const createdAtMs = Date.now();
-
-  const payload = {
-    trackingCode,
-    serviceMode: "callback",
-    subService: service,
-    loadingLocation: "Callback Request",
-    unloadingLocation: service,
-    cargoSummary: `Callback for ${service}${name ? ` (${name})` : ""}`,
-    contactPhone: phone,
-    customerName: name,
-    source: "platform-callback-band",
-    createdAtMs,
-  };
-
-  let ok = false;
-  try {
-    const res = await fetch("/api/leads", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    const data = await parseJsonIfOk(res);
-    if (data?.ok) ok = true;
-  } catch { /* ignore */ }
-
-  try {
-    await addDoc(collection(db, "leads"), {
-      ...payload,
-      loadId: trackingCode,
-      booked: false,
-      status: "searching",
-      createdAt: serverTimestamp(),
-    });
-    ok = true;
-    await sendFirestoreEmail(payload, `Callback Request (${service}): +91 ${phone}`).catch(() => {});
-  } catch { /* ignore */ }
-
-  cbBtn.disabled = false;
-  cbBtn.textContent = "Request Callback";
-  cbMsg.hidden = false;
-  if (ok) {
-    cbMsg.className = "vt-callback-msg is-ok";
-    cbMsg.textContent = `Callback confirmed (Ref ${trackingCode}). Our dispatch desk will call +91 ${phone} shortly.`;
-    cbForm.reset();
-    trackGtagLead("callback", service);
-  } else {
-    cbMsg.className = "vt-callback-msg is-error";
-    cbMsg.textContent = "Could not send request right now. Please call +91 91132 65599 directly.";
-  }
-});
-
-// ==================== URL QUERY PREFILL ====================
+// ==================== DEEP-LINK PREFILL FROM SUBPAGES ====================
 const params = new URLSearchParams(window.location.search);
-const urlMode = (params.get("mode") || "").toLowerCase();
-const urlFrom = params.get("from") || "";
-const urlTo = params.get("to") || "";
-const urlTrack = params.get("track") || "";
-
-if (urlMode && MODE_META[urlMode]) setMode(urlMode);
-else setMode("road");
-
-if (urlFrom || urlTo) {
-  if (originInput && urlFrom) originInput.value = urlFrom;
-  if (destInput && urlTo) destInput.value = urlTo;
-  updateEstimate();
+if (params.has("mode") || params.has("from") || params.has("to") || params.has("feet")) {
+  const modeParam = (params.get("mode") || "PTL").toUpperCase();
+  const target = controllers.get("hero");
+  target?.prefill({
+    targetMode: modeParam === "FTL" ? "FTL" : "PTL",
+    from: params.get("from") || "",
+    to: params.get("to") || "",
+    feet: params.get("feet") || "",
+    body: params.get("body") || "",
+    tonnage: params.get("tonnage") || "",
+  });
 }
 
-if (urlTrack && trackInput) {
-  trackInput.value = urlTrack;
-  trackForm?.dispatchEvent(new Event("submit", { cancelable: true }));
-}
-
-if (window.location.pathname === "/services") {
-  document.getElementById("services")?.scrollIntoView({ behavior: "smooth" });
-} else if (window.location.pathname === "/track") {
-  document.getElementById("track")?.scrollIntoView({ behavior: "smooth" });
+// ==================== SUBTLE SCROLL REVEAL ====================
+const revealEls = document.querySelectorAll(".vt-reveal");
+if ("IntersectionObserver" in window && revealEls.length) {
+  const obs = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add("is-in");
+        obs.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.08, rootMargin: "0px 0px -30px 0px" });
+  revealEls.forEach((el) => obs.observe(el));
+} else {
+  revealEls.forEach((el) => el.classList.add("is-in"));
 }

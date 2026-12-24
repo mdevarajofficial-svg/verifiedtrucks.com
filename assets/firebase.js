@@ -12,6 +12,7 @@ import {
   signOut,
 } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
 import { getFirestore } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
+import { getDatabase } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-database.js";
 import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-storage.js";
 
 const firebaseConfig = await fetch("/firebase-config.json").then((r) => r.json());
@@ -30,6 +31,9 @@ function makeAuth() {
 
 export const auth = makeAuth();
 export const db = getFirestore(app);
+export const rtdb = firebaseConfig.databaseURL
+  ? getDatabase(app, firebaseConfig.databaseURL)
+  : getDatabase(app);
 export const storage = getStorage(app);
 const storageFallback = getStorage(app, "gs://verifiedtrucks-20.appspot.com");
 
