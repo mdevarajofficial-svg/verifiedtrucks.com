@@ -23,8 +23,8 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=JetBrains+Mono:wght@500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <!-- Keep marketing.css loaded for the official printable Nivinnya LR sheet and modal layout -->
-  <link rel="stylesheet" href="/assets/marketing.css?v=light1" />
-  <link rel="stylesheet" href="/assets/profile.css?v=pdf1" />
+  <link rel="stylesheet" href="/assets/marketing.css?v=pdf2" />
+  <link rel="stylesheet" href="/assets/profile.css?v=pdf2" />
 </head>
 <body class="vt-profile-body">
   <header class="pf-header no-print">
@@ -426,6 +426,7 @@
           <button type="button" class="vt-modal-close" data-close-modal="lr-view-modal" aria-label="Close">×</button>
         </div>
       </div>
+      <p id="lr-pdf-status" class="form-message error no-print" hidden style="margin:8px 0;"></p>
       <div id="lr-sheet-mount" class="lr-sheet-mount"></div>
     </div>
   </div>
@@ -652,6 +653,6 @@
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-  <script type="module" src="/assets/profile.js?v=pdf1"></script>
+  <script type="module" src="/assets/profile.js?v=pdf2"></script>
 </body>
 </html>

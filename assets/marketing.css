@@ -7268,9 +7268,9 @@ button.kpi-card:hover {
     margin: 10mm;
   }
 
-  header,
-  main,
-  .site-footer,
+  body > header,
+  body > main,
+  body > .site-footer,
   .no-print,
   .vt-modal-backdrop,
   #lr-modal {

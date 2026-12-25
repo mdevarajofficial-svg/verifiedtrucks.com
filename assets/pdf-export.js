@@ -37,21 +37,86 @@ async function ensurePdfLibs() {
     await _jspdfPromise;
   }
   if (!window.html2canvas || !window.jspdf?.jsPDF) {
-    throw new Error("PDF generator libraries could not be initialized.");
+    throw new Error("PDF generator libraries could not be loaded.");
   }
   return { html2canvas: window.html2canvas, jsPDF: window.jspdf.jsPDF };
 }
 
-function waitForImages(root) {
+function blobToDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ""));
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+}
+
+/**
+ * Converts same-origin or CORS-enabled images into inline data URLs inside
+ * the cloned PDF stage. If a third-party image blocks CORS, removes it from
+ * the clone only so PDF export never fails with a tainted canvas error.
+ */
+async function sanitizeImagesForCanvas(root) {
   const imgs = Array.from(root.querySelectorAll("img"));
-  return Promise.all(imgs.map((img) => {
-    if (img.complete) return Promise.resolve();
-    return new Promise((resolve) => {
-      img.addEventListener("load", resolve, { once: true });
-      img.addEventListener("error", resolve, { once: true });
-      setTimeout(resolve, 4000);
-    });
+  await Promise.all(imgs.map(async (img) => {
+    const rawSrc = img.getAttribute("src") || "";
+    if (!rawSrc) {
+      img.remove();
+      return;
+    }
+    if (/^data:image\//i.test(rawSrc)) {
+      if (!img.complete) {
+        await new Promise((r) => {
+          img.addEventListener("load", r, { once: true });
+          img.addEventListener("error", r, { once: true });
+          setTimeout(r, 2000);
+        });
+      }
+      return;
+    }
+    try {
+      const parsed = new URL(rawSrc, window.location.href);
+      const isSameOrigin = parsed.origin === window.location.origin;
+      const res = await fetch(parsed.href, {
+        mode: isSameOrigin ? "same-origin" : "cors",
+        credentials: isSameOrigin ? "same-origin" : "omit",
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const blob = await res.blob();
+      if (!/^image\//i.test(blob.type)) throw new Error("Not an image");
+      const dataUrl = await blobToDataUrl(blob);
+      img.removeAttribute("crossorigin");
+      img.src = dataUrl;
+      await new Promise((r) => {
+        if (img.complete) return r();
+        img.addEventListener("load", r, { once: true });
+        img.addEventListener("error", r, { once: true });
+        setTimeout(r, 2000);
+      });
+    } catch {
+      img.remove();
+    }
   }));
+}
+
+function triggerBlobDownload(pdf, filename) {
+  const safeName = safePdfFilename(filename);
+  const blob = pdf.output("blob");
+  const url = URL.createObjectURL(blob);
+  try {
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = safeName;
+    a.rel = "noopener";
+    a.style.display = "none";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 15000);
+  } catch {
+    URL.revokeObjectURL(url);
+    pdf.save(safeName);
+  }
 }
 
 export function safePdfFilename(raw, fallback = "document") {
@@ -68,7 +133,7 @@ export function safePdfFilename(raw, fallback = "document") {
 /**
  * Renders any DOM sheet element into a crisp A4 portrait downloadable PDF.
  * Clones into an offscreen desktop-width stage (794px) so mobile devices
- * also produce clean full-width A4 documents.
+ * also produce clean full-width A4 documents with full header, logo, and footer.
  */
 export async function downloadElementAsPdf(sourceEl, filename, options = {}) {
   if (!sourceEl) throw new Error("Nothing to export.");
@@ -77,15 +142,15 @@ export async function downloadElementAsPdf(sourceEl, filename, options = {}) {
 
   const wrapper = document.createElement("div");
   wrapper.setAttribute("aria-hidden", "true");
-  wrapper.style.position = "fixed";
-  wrapper.style.left = "-12000px";
+  wrapper.style.position = "absolute";
+  wrapper.style.left = "-9999px";
   wrapper.style.top = "0";
   wrapper.style.width = `${stageWidth}px`;
   wrapper.style.background = "#ffffff";
   wrapper.style.padding = "0";
   wrapper.style.margin = "0";
-  wrapper.style.zIndex = "-1";
   wrapper.style.pointerEvents = "none";
+  wrapper.style.overflow = "visible";
 
   const clone = sourceEl.cloneNode(true);
   clone.style.width = "100%";
@@ -93,6 +158,19 @@ export async function downloadElementAsPdf(sourceEl, filename, options = {}) {
   clone.style.margin = "0";
   clone.style.boxShadow = "none";
   clone.style.borderRadius = "0";
+  clone.style.background = "#ffffff";
+  clone.style.opacity = "1";
+  clone.style.visibility = "visible";
+  // Ensure nested headers/footers/brands remain visible even if print CSS exists
+  clone.querySelectorAll(".lrm-company-head, .gi-top").forEach((el) => {
+    el.style.visibility = "visible";
+    el.style.opacity = "1";
+  });
+  clone.querySelectorAll(".lrm-pod-zone").forEach((el) => {
+    el.style.visibility = "visible";
+    el.style.opacity = "1";
+  });
+
   wrapper.appendChild(clone);
   document.body.appendChild(wrapper);
 
@@ -100,20 +178,35 @@ export async function downloadElementAsPdf(sourceEl, filename, options = {}) {
     if (document.fonts?.ready) {
       await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1500))]);
     }
-    await waitForImages(wrapper);
+    await sanitizeImagesForCanvas(wrapper);
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 
-    const captureHeight = Math.max(wrapper.scrollHeight, clone.scrollHeight, 100);
+    const captureHeight = Math.max(
+      Math.ceil(wrapper.getBoundingClientRect().height),
+      wrapper.scrollHeight,
+      clone.scrollHeight,
+      200,
+    );
+
     const canvas = await html2canvas(wrapper, {
       scale: 2,
       useCORS: true,
       allowTaint: false,
       backgroundColor: "#ffffff",
       logging: false,
+      x: 0,
+      y: 0,
+      scrollX: 0,
+      scrollY: 0,
       width: stageWidth,
       height: captureHeight,
       windowWidth: stageWidth,
+      windowHeight: captureHeight,
     });
+
+    if (!canvas || canvas.width === 0 || canvas.height === 0) {
+      throw new Error("Rendered document canvas was empty.");
+    }
 
     const pdf = new jsPDF({ orientation: "p", unit: "mm", format: "a4", compress: true });
     const pageW = 210;
@@ -124,7 +217,7 @@ export async function downloadElementAsPdf(sourceEl, filename, options = {}) {
     const imgW = usableW;
     const imgH = (canvas.height * imgW) / canvas.width;
 
-    if (fitOnePage || imgH <= usableH * 1.08) {
+    if (fitOnePage || imgH <= usableH * 1.1) {
       let drawW = imgW;
       let drawH = imgH;
       if (drawH > usableH) {
@@ -160,7 +253,7 @@ export async function downloadElementAsPdf(sourceEl, filename, options = {}) {
       }
     }
 
-    pdf.save(safePdfFilename(filename));
+    triggerBlobDownload(pdf, filename);
   } finally {
     wrapper.remove();
   }
@@ -169,7 +262,10 @@ export async function downloadElementAsPdf(sourceEl, filename, options = {}) {
 export async function runPdfButtonDownload(btn, getTarget, getFilename, options = {}, onError = null) {
   if (!btn || btn.dataset.pdfBusy === "1") return;
   const target = typeof getTarget === "function" ? getTarget() : getTarget;
-  if (!target) return;
+  if (!target) {
+    if (typeof onError === "function") onError(new Error("Document is still loading. Please try again."));
+    return;
+  }
   const prevText = btn.textContent;
   btn.dataset.pdfBusy = "1";
   btn.disabled = true;

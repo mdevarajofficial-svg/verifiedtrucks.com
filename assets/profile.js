@@ -2891,10 +2891,10 @@ function renderLrSheetHtml(lr) {
       </div>
 
       <div class="lrm-body">
-        <header class="lrm-company-head">
+        <div class="lrm-company-head">
           <div class="lrm-company-left">
             <div class="lrm-brand-row">
-              ${logoSrc ? `<img class="lrm-logo" src="${escapeHtml(logoSrc)}" alt="${escapeHtml(companyName)}" />` : ""}
+              ${logoSrc ? `<img class="lrm-logo" src="${escapeHtml(logoSrc)}" alt="" />` : ""}
               <strong class="lrm-company-name">${escapeHtml(companyName)}</strong>
             </div>
             <p class="lrm-company-line">${escapeHtml(companyAddr)}</p>
@@ -2906,7 +2906,7 @@ function renderLrSheetHtml(lr) {
               <strong>${escapeHtml(lr.otpNote)}</strong>
               <span>OTP लोडिंग पार्टी से मांगें</span>
             </div>` : ""}
-        </header>
+        </div>
 
         <section class="lrm-main-card">
           <div class="lrm-party-row">
@@ -3001,7 +3001,10 @@ function renderLrSheetHtml(lr) {
         </div>
       </div>
 
-      <footer class="lrm-pod-zone">
+      <div class="lrm-pod-zone">
+        <div class="lrm-pod-watermark" aria-hidden="true">
+          ${Array.from({ length: 12 }, () => `<span>FOR POD USE ONLY</span>`).join("")}
+        </div>
         <div class="lrm-pod-content">
           <div class="lrm-pod-left">
             <strong>Proof of Delivery remarks</strong>
@@ -3018,7 +3021,7 @@ function renderLrSheetHtml(lr) {
           ${renderCornerMarker()}
           ${renderCornerMarker()}
         </div>
-      </footer>
+      </div>
     </article>`;
 }
 
@@ -3034,7 +3037,22 @@ function openLrSheetModal(lr) {
 
 document.getElementById("lr-pdf-btn")?.addEventListener("click", (e) => {
   const sheet = document.querySelector("#lr-sheet-mount .lr-modern-sheet");
-  runPdfButtonDownload(e.currentTarget, sheet, `LR-${activeLrSheetNo}`, { fitOnePage: true });
+  const statusEl = document.getElementById("lr-pdf-status");
+  if (statusEl) statusEl.hidden = true;
+  runPdfButtonDownload(
+    e.currentTarget,
+    sheet,
+    `LR-${activeLrSheetNo}`,
+    { fitOnePage: true },
+    (err) => {
+      if (statusEl) {
+        statusEl.hidden = false;
+        statusEl.textContent = err?.message || "Could not create PDF. Try the Print button instead.";
+      } else {
+        console.error("LR PDF failed:", err);
+      }
+    },
+  );
 });
 
 document.getElementById("lr-print-btn")?.addEventListener("click", () => {

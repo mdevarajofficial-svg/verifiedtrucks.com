@@ -43,7 +43,12 @@ async function copyValue(text, btn) {
 
 function triggerPdfDownload(btn) {
   const sheet = mountEl?.querySelector(".gst-sheet");
-  runPdfButtonDownload(btn, sheet, `GST-Invoice-${currentInvoiceNo}`);
+  runPdfButtonDownload(btn, sheet, `GST-Invoice-${currentInvoiceNo}`, {}, (err) => {
+    if (errEl && errMsgEl) {
+      errEl.hidden = false;
+      errMsgEl.textContent = err?.message || "Could not create PDF. Please use the Print button instead.";
+    }
+  });
 }
 
 pdfBtn?.addEventListener("click", (e) => triggerPdfDownload(e.currentTarget));

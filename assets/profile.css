@@ -2931,8 +2931,29 @@ body.vt-profile-body .status-tag.is-overdue {
   flex-direction: column;
   justify-content: space-between;
   background-color: #ffffff;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='90' viewBox='0 0 260 90'%3E%3Ctext x='10' y='58' transform='rotate(-10 130 45)' fill='none' stroke='%23e2e8f0' stroke-width='1.1' font-family='system-ui,sans-serif' font-size='18' font-weight='700' letter-spacing='1'%3EFOR POD USE ONLY%3C/text%3E%3C/svg%3E");
-  background-repeat: repeat;
+  overflow: hidden;
+}
+.lrm-pod-watermark {
+  position: absolute;
+  inset: -12px -24px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  align-content: space-around;
+  gap: 18px 12px;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+.lrm-pod-watermark span {
+  font-family: "Outfit", "DM Sans", system-ui, sans-serif;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: rgba(148, 163, 184, 0.24);
+  white-space: nowrap;
+  text-align: center;
+  transform: rotate(-11deg);
+  user-select: none;
 }
 .lrm-pod-content {
   position: relative;
@@ -3004,9 +3025,9 @@ body.vt-profile-body .status-tag.is-overdue {
   body.printing-invoice #lr-modal,
   body.printing-invoice #gst-invoice-modal,
   body.printing-invoice #gst-payment-modal,
-  body.printing-invoice header,
-  body.printing-invoice footer,
-  body.printing-invoice main.pf-main > .pf-container > *:not(.pub-inv-wrap),
+  body.printing-invoice > header,
+  body.printing-invoice > footer,
+  body.printing-invoice > main.pf-main > .pf-container > *:not(.pub-inv-wrap),
   body.printing-invoice .pub-pay-bar {
     display: none !important;
   }
@@ -3024,7 +3045,7 @@ body.vt-profile-body .status-tag.is-overdue {
     padding: 0 !important;
     max-width: none !important;
   }
-  body.printing-invoice.vt-invoice-public-body main.pf-main {
+  body.printing-invoice.vt-invoice-public-body > main.pf-main {
     display: block !important;
     padding: 0 !important;
   }
@@ -3033,7 +3054,19 @@ body.vt-profile-body .status-tag.is-overdue {
     padding: 0 !important;
     max-width: none !important;
   }
+  body.printing-invoice .gi-top {
+    display: grid !important;
+  }
+  body.printing-invoice .gi-footer {
+    display: flex !important;
+  }
 
+  body.printing-lr > header,
+  body.printing-lr > footer,
+  body.printing-lr > main,
+  body.printing-lr .no-print,
+  body.printing-lr .vt-modal-backdrop,
+  body.printing-lr #lr-modal,
   body.printing-lr #gst-view-modal,
   body.printing-lr #gst-invoice-modal,
   body.printing-lr #gst-payment-modal {
@@ -3043,20 +3076,33 @@ body.vt-profile-body .status-tag.is-overdue {
     position: static !important;
     display: block !important;
     padding: 0 !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+  body.printing-lr #lr-view-modal .vt-modal-card {
+    box-shadow: none !important;
+    border: 0 !important;
+    padding: 0 !important;
+    max-width: none !important;
   }
   body.printing-lr .lr-modern-sheet {
     border: 0 !important;
     max-width: none !important;
     min-height: 274mm !important;
   }
+  .lrm-company-head {
+    display: flex !important;
+  }
   .lrm-pod-zone {
+    display: flex !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
   .gi-items-table th,
   .lrm-strip-tag,
   .lrm-table thead th,
-  .lrm-copy-badge {
+  .lrm-copy-badge,
+  .lrm-pod-watermark span {
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }

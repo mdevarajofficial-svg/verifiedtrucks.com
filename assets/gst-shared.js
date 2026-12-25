@@ -231,10 +231,10 @@ export function renderGstInvoiceSheetHtml(inv, upiLink = "", upiQrDataUrl = "") 
 
   return `
     <article class="gst-sheet">
-      <header class="gi-top">
+      <div class="gi-top">
         <div class="gi-seller-block">
           <div class="gi-brand-row">
-            ${logoSrc ? `<img class="gi-logo" src="${escapeHtml(logoSrc)}" alt="${escapeHtml(seller.companyName || "Company logo")}" />` : ""}
+            ${logoSrc ? `<img class="gi-logo" src="${escapeHtml(logoSrc)}" alt="" />` : ""}
             <div>
               <div class="gi-company-name">${escapeHtml(seller.companyName || "Company Name")}</div>
               ${seller.tradeName ? `<div class="gi-trade-name">${escapeHtml(seller.tradeName)}${seller.tagline ? ` · ${escapeHtml(seller.tagline)}` : ""}</div>` : ""}
@@ -264,7 +264,7 @@ export function renderGstInvoiceSheetHtml(inv, upiLink = "", upiQrDataUrl = "") 
             <div><dt>Supply Type</dt><dd>${isInter ? "Inter-State (IGST)" : "Intra-State (CGST + SGST)"}</dd></div>
           </dl>
         </div>
-      </header>
+      </div>
 
       <section class="gi-party-grid">
         <div class="gi-party-box">
@@ -369,7 +369,7 @@ export function renderGstInvoiceSheetHtml(inv, upiLink = "", upiQrDataUrl = "") 
 
       ${inv.notes ? `<div class="gi-notes-box"><div class="gi-section-label">Remarks / Notes</div><p>${escapeHtml(inv.notes)}</p></div>` : ""}
 
-      <footer class="gi-footer">
+      <div class="gi-footer">
         <div class="gi-terms">
           <div class="gi-section-label">Terms &amp; Conditions</div>
           ${termsLines.length
@@ -381,6 +381,6 @@ export function renderGstInvoiceSheetHtml(inv, upiLink = "", upiQrDataUrl = "") 
           <div class="gi-sign-space"></div>
           <div class="gi-sign-label">${escapeHtml(seller.signatureLabel || "Authorized Signatory")}</div>
         </div>
-      </footer>
+      </div>
     </article>`;
 }
