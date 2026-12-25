@@ -11,6 +11,7 @@ import {
   safeUpiHref,
   stateNameByCode,
 } from "./gst-shared.js";
+import { resizeLogoFileToDataUrl, runPdfButtonDownload, sanitizeLogoInput } from "./pdf-export.js";
 
 let _getIdToken = async () => "";
 let _getLeads = () => [];
@@ -124,6 +125,17 @@ export function getInvoicesCount() {
 
 export function getSellerSettings() {
   return settings || null;
+}
+
+export async function saveDefaultSellerLogo(logoUrl) {
+  if (!settings?.companyName) return null;
+  const cleanLogo = sanitizeLogoInput(logoUrl);
+  const res = await apiFetch("/api/billing/settings", {
+    method: "POST",
+    body: JSON.stringify({ ...settings, logoUrl: cleanLogo }),
+  });
+  if (res.settings) settings = res.settings;
+  return settings;
 }
 
 export async function ensureBillingLoaded(force = false) {
@@ -402,9 +414,12 @@ function renderSettingsFormHtml(s) {
             <div class="gst-logo-controls">
               <input type="hidden" id="gst-set-logo-url" value="${escapeHtml(s.logoUrl || "")}" />
               <input type="file" id="gst-set-logo-file" accept="image/png,image/jpeg,image/webp" hidden />
-              <button type="button" class="admin-action-btn" id="gst-set-logo-pick">Upload Company Logo</button>
-              <button type="button" class="admin-action-btn" id="gst-set-logo-clear">Remove</button>
-              <small class="gst-micro">PNG/JPG/WebP, auto-resized for clean PDF printing.</small>
+              <div class="doc-logo-actions">
+                <button type="button" class="admin-action-btn" id="gst-set-logo-pick">Upload Company Logo</button>
+                <button type="button" class="admin-action-btn" id="gst-set-logo-clear">Remove</button>
+              </div>
+              <input type="url" id="gst-set-logo-url-input" class="doc-logo-url-input" maxlength="500" placeholder="Or paste image URL (https://...)" value="${escapeHtml(/^https?:\/\//i.test(s.logoUrl || "") ? s.logoUrl : "")}" />
+              <small class="gst-micro">PNG/JPG/WebP, auto-resized for clean PDF printing &amp; downloads.</small>
             </div>
           </div>
 
@@ -551,28 +566,43 @@ function bindSettingsFormEvents(container) {
     }
   });
 
+  const logoUrlText = document.getElementById("gst-set-logo-url-input");
+  const renderSettingsLogo = (raw) => {
+    const clean = safeImgSrc(raw);
+    const wrap = container.querySelector(".gst-logo-preview");
+    if (!wrap) return;
+    wrap.innerHTML = clean
+      ? `<img id="gst-set-logo-img" src="${escapeHtml(clean)}" alt="Company logo preview" />`
+      : `<span id="gst-set-logo-empty">No logo</span>`;
+  };
+
   document.getElementById("gst-set-logo-pick")?.addEventListener("click", () => fileInput?.click());
   document.getElementById("gst-set-logo-clear")?.addEventListener("click", () => {
     if (logoHidden) logoHidden.value = "";
-    const wrap = container.querySelector(".gst-logo-preview");
-    if (wrap) wrap.innerHTML = `<span id="gst-set-logo-empty">No logo</span>`;
+    if (logoUrlText) logoUrlText.value = "";
+    renderSettingsLogo("");
+  });
+  logoUrlText?.addEventListener("input", () => {
+    const raw = logoUrlText.value.trim();
+    if (!raw) return;
+    const clean = sanitizeLogoInput(raw);
+    if (clean) {
+      if (logoHidden) logoHidden.value = clean;
+      renderSettingsLogo(clean);
+    }
   });
 
   fileInput?.addEventListener("change", async () => {
     const file = fileInput.files?.[0];
     fileInput.value = "";
     if (!file) return;
-    if (!/^image\/(png|jpeg|webp)$/i.test(file.type)) {
-      showToast("Use a PNG, JPG, or WebP logo image.", "error");
-      return;
-    }
     try {
-      const dataUrl = await resizeImageToDataUrl(file, 260, 120);
+      const dataUrl = await resizeLogoFileToDataUrl(file, 320, 140);
       if (logoHidden) logoHidden.value = dataUrl;
-      const wrap = container.querySelector(".gst-logo-preview");
-      if (wrap) wrap.innerHTML = `<img id="gst-set-logo-img" src="${escapeHtml(dataUrl)}" alt="Company logo preview" />`;
-    } catch {
-      showToast("Could not process logo image.", "error");
+      if (logoUrlText) logoUrlText.value = "";
+      renderSettingsLogo(dataUrl);
+    } catch (err) {
+      showToast(err?.message || "Could not process logo image.", "error");
     }
   });
 
@@ -638,29 +668,6 @@ function bindSettingsFormEvents(container) {
   });
 }
 
-function resizeImageToDataUrl(file, maxW, maxH) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = reject;
-    reader.onload = () => {
-      const img = new Image();
-      img.onerror = reject;
-      img.onload = () => {
-        const scale = Math.min(1, maxW / img.width, maxH / img.height);
-        const w = Math.max(1, Math.round(img.width * scale));
-        const h = Math.max(1, Math.round(img.height * scale));
-        const canvas = document.createElement("canvas");
-        canvas.width = w;
-        canvas.height = h;
-        const ctx = canvas.getContext("2d");
-        ctx.drawImage(img, 0, 0, w, h);
-        resolve(canvas.toDataURL("image/png"));
-      };
-      img.src = reader.result;
-    };
-    reader.readAsDataURL(file);
-  });
-}
 
 function exportInvoicesCsv() {
   const header = [
@@ -915,10 +922,31 @@ function openInvoiceModal(existing = null, prefillLead = null) {
   populateLeadPicker();
   if (prefillLead && !isEdit) applyLeadToForm(prefillLead);
 
+  const initLogo = existing ? (existing.seller?.logoUrl || "") : (settings?.logoUrl || "");
+  setInvModalLogo(initLogo);
+  const saveDefChk = document.getElementById("gst-inv-logo-save-default");
+  if (saveDefChk) saveDefChk.checked = false;
+
   const msg = document.getElementById("gst-inv-msg");
   if (msg) msg.hidden = true;
   recalcInvoicePreview();
   modal.hidden = false;
+}
+
+function setInvModalLogo(rawUrl) {
+  const clean = sanitizeLogoInput(rawUrl);
+  const hidden = document.getElementById("gst-inv-logo-url");
+  const urlInput = document.getElementById("gst-inv-logo-url-input");
+  const preview = document.getElementById("gst-inv-logo-preview");
+  if (hidden) hidden.value = clean;
+  if (urlInput && /^https?:\/\//i.test(clean)) urlInput.value = clean;
+  else if (urlInput && !rawUrl) urlInput.value = "";
+  const safe = safeImgSrc(clean);
+  if (preview) {
+    preview.innerHTML = safe
+      ? `<img src="${escapeHtml(safe)}" alt="Invoice logo preview" />`
+      : `<span>No logo</span>`;
+  }
 }
 
 async function fetchQrForInvoice(inv) {
@@ -1057,6 +1085,34 @@ function wireModalListeners() {
   document.getElementById("gst-supply-type")?.addEventListener("change", recalcInvoicePreview);
   document.getElementById("gst-rcm")?.addEventListener("change", recalcInvoicePreview);
 
+  const invLogoFile = document.getElementById("gst-inv-logo-file");
+  const invLogoUrlInput = document.getElementById("gst-inv-logo-url-input");
+  document.getElementById("gst-inv-logo-pick")?.addEventListener("click", () => invLogoFile?.click());
+  document.getElementById("gst-inv-logo-reset")?.addEventListener("click", () => {
+    setInvModalLogo(settings?.logoUrl || "");
+  });
+  document.getElementById("gst-inv-logo-clear")?.addEventListener("click", () => {
+    setInvModalLogo("");
+  });
+  invLogoUrlInput?.addEventListener("input", () => {
+    const raw = invLogoUrlInput.value.trim();
+    if (!raw) return;
+    const clean = sanitizeLogoInput(raw);
+    if (clean) setInvModalLogo(clean);
+  });
+  invLogoFile?.addEventListener("change", async () => {
+    const file = invLogoFile.files?.[0];
+    invLogoFile.value = "";
+    if (!file) return;
+    try {
+      const dataUrl = await resizeLogoFileToDataUrl(file, 320, 140);
+      if (invLogoUrlInput) invLogoUrlInput.value = "";
+      setInvModalLogo(dataUrl);
+    } catch (err) {
+      showToast(err?.message || "Could not process logo image.", "error");
+    }
+  });
+
   document.getElementById("gst-lead-picker")?.addEventListener("change", (e) => {
     const id = e.target.value;
     if (!id) return;
@@ -1133,6 +1189,8 @@ function wireModalListeners() {
       initialPaidAmount: isEdit ? 0 : Number(document.getElementById("gst-adv-amt")?.value || 0),
       initialPaidMethod: document.getElementById("gst-adv-method")?.value || "UPI",
       initialPaidRef: document.getElementById("gst-adv-ref")?.value.trim() || "",
+      customLogoUrl: sanitizeLogoInput(document.getElementById("gst-inv-logo-url")?.value || ""),
+      saveLogoAsDefault: Boolean(document.getElementById("gst-inv-logo-save-default")?.checked),
     };
 
     if (btn) btn.disabled = true;
@@ -1142,7 +1200,8 @@ function wireModalListeners() {
         body: JSON.stringify(payload),
       });
       replaceInvoiceInState(data.invoice, data.upiLink, data.upiQrDataUrl);
-      if (settings && data.nextSeq) settings.nextSeq = data.nextSeq;
+      if (data.settings) settings = data.settings;
+      else if (settings && data.nextSeq) settings.nextSeq = data.nextSeq;
       document.getElementById("gst-invoice-modal").hidden = true;
       const board = document.getElementById("admin-board");
       if (board && document.querySelector('[data-admin-section="billing"].is-active')) {
@@ -1203,6 +1262,18 @@ function wireModalListeners() {
     if (inv && amtInput && Number(inv.balanceDue || 0) > 0) {
       amtInput.value = String(inv.balanceDue);
     }
+  });
+
+  document.getElementById("gst-view-pdf-btn")?.addEventListener("click", (e) => {
+    const inv = invoices.find((x) => x.id === activeInvoiceId);
+    const sheet = document.querySelector("#gst-sheet-mount .gst-sheet");
+    runPdfButtonDownload(
+      e.currentTarget,
+      sheet,
+      `GST-Invoice-${inv?.invoiceNo || "invoice"}`,
+      { fitOnePage: false },
+      (err) => showToast(err?.message || "Could not create PDF.", "error"),
+    );
   });
 
   document.getElementById("gst-view-print-btn")?.addEventListener("click", () => {

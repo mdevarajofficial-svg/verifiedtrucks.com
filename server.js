@@ -404,6 +404,7 @@ app.post('/api/lrs/:leadId', (req, res) => {
   if (!cleanStr(b.lrNo, 60)) return res.status(400).json({ error: 'LR number is required.' });
   const items = Array.isArray(b.items) ? b.items.slice(0, 25).map((item, idx) => ({
     srNo: cleanStr(item?.srNo ?? (idx + 1), 16),
+    hsnCode: cleanStr(item?.hsnCode, 32),
     description: cleanStr(item?.description, 240),
     packagingType: cleanStr(item?.packagingType, 120),
     articles: cleanStr(item?.articles, 40),
@@ -411,6 +412,18 @@ app.post('/api/lrs/:leadId', (req, res) => {
     freightRate: cleanStr(item?.freightRate, 40),
     freightAmount: cleanStr(item?.freightAmount, 40),
   })) : [];
+  const snapRaw = b.sellerSnapshot && typeof b.sellerSnapshot === 'object' ? b.sellerSnapshot : null;
+  const sellerSnapshot = snapRaw ? {
+    companyName: cleanStr(snapRaw.companyName, 140),
+    logoUrl: safeLogoUrl(snapRaw.logoUrl),
+    address: cleanStr(snapRaw.address, 420),
+    cin: cleanStr(snapRaw.cin, 32).toUpperCase(),
+    pan: cleanStr(snapRaw.pan, 16).toUpperCase(),
+    gstin: cleanStr(snapRaw.gstin, 20).toUpperCase(),
+    udyam: cleanStr(snapRaw.udyam, 40).toUpperCase(),
+    phone: cleanStr(snapRaw.phone, 80),
+    email: cleanEmail(snapRaw.email),
+  } : null;
   const store = readStore();
   const lr = {
     leadId,
@@ -418,12 +431,24 @@ app.post('/api/lrs/:leadId', (req, res) => {
     lrDate: cleanStr(b.lrDate, 40),
     lrNo: cleanStr(b.lrNo, 60),
     vehicleNo: cleanStr(b.vehicleNo, 40).toUpperCase(),
+    copyCode: cleanStr(b.copyCode || 'A', 6).toUpperCase(),
+    pageLabel: cleanStr(b.pageLabel || '1 of 1', 20),
+    otpNote: cleanStr(b.otpNote, 80),
     transportMode: cleanStr(b.transportMode || 'By Road', 40),
     from: cleanStr(b.from, 160),
     to: cleanStr(b.to, 160),
     deliveryType: cleanStr(b.deliveryType, 60),
     paymentStatus: cleanStr(b.paymentStatus, 60),
+    toPay: cleanStr(b.toPay || 'No', 12),
+    eWayBillNo: cleanStr(b.eWayBillNo || b.consignor?.eWayBillNo, 60),
+    eWayBillDate: cleanStr(b.eWayBillDate, 40),
+    eWayBillExpiry: cleanStr(b.eWayBillExpiry, 40),
+    invoiceNo: cleanStr(b.invoiceNo || b.consignor?.invoiceNo, 60),
+    invoiceDate: cleanStr(b.invoiceDate, 40),
+    invoiceAmount: cleanStr(b.invoiceAmount, 40),
+    deliveryAt: cleanStr(b.deliveryAt, 400),
     freightToBeBilled: cleanStr(b.freightToBeBilled, 80),
+    sellerSnapshot,
     consignor: {
       name: cleanStr(b.consignor?.name, 140),
       gstNo: cleanStr(b.consignor?.gstNo, 40).toUpperCase(),
@@ -1088,6 +1113,9 @@ app.post('/api/billing/invoices', requireAdminAuth, async (req, res) => {
   const seller = b.useLatestSeller !== false || !prev?.seller
     ? sanitizeCompanySnapshot(settings)
     : sanitizeCompanySnapshot(prev.seller);
+  if (Object.prototype.hasOwnProperty.call(b, 'customLogoUrl')) {
+    seller.logoUrl = safeLogoUrl(b.customLogoUrl);
+  }
 
   const now = Date.now();
   const invoice = {
@@ -1129,11 +1157,15 @@ app.post('/api/billing/invoices', requireAdminAuth, async (req, res) => {
     store.invoiceSeq = nextSeq;
     store.billingSettings = { ...settings, nextSeq };
   }
+  if (b.saveLogoAsDefault && Object.prototype.hasOwnProperty.call(b, 'customLogoUrl')) {
+    const curSettings = getEffectiveBillingSettings(store);
+    store.billingSettings = { ...curSettings, logoUrl: safeLogoUrl(b.customLogoUrl), updatedAtMs: now, updatedBy: req.adminUser.email };
+  }
   writeStore(store);
 
   const upiLink = buildUpiLink(invoice.seller, invoice);
   const upiQrDataUrl = await makeUpiQrDataUrl(upiLink);
-  res.json({ ok: true, invoice, upiLink, upiQrDataUrl, nextSeq: store.invoiceSeq });
+  res.json({ ok: true, invoice, upiLink, upiQrDataUrl, nextSeq: store.invoiceSeq, settings: getEffectiveBillingSettings(store) });
 });
 
 app.get('/api/billing/invoices/:id/qr', requireAdminAuth, async (req, res) => {
@@ -1231,6 +1263,13 @@ app.get('/api/billing/invoices/:id/public', async (req, res) => {
 });
 
 // Mirror firebase.json rewrites
+app.get('/vendor/html2canvas.min.js', (_req, res) => {
+  res.type('application/javascript').sendFile(path.join(ROOT_DIR, 'node_modules', 'html2canvas', 'dist', 'html2canvas.min.js'));
+});
+app.get('/vendor/jspdf.umd.min.js', (_req, res) => {
+  res.type('application/javascript').sendFile(path.join(ROOT_DIR, 'node_modules', 'jspdf', 'dist', 'jspdf.umd.min.js'));
+});
+
 const REWRITES = {
   '/about': 'about.html',
   '/book-truck-online': 'book-truck-online.html',

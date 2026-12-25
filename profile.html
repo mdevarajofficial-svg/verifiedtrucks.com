@@ -24,7 +24,7 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <!-- Keep marketing.css loaded for the official printable Nivinnya LR sheet and modal layout -->
   <link rel="stylesheet" href="/assets/marketing.css?v=light1" />
-  <link rel="stylesheet" href="/assets/profile.css?v=gst1" />
+  <link rel="stylesheet" href="/assets/profile.css?v=pdf1" />
 </head>
 <body class="vt-profile-body">
   <header class="pf-header no-print">
@@ -276,7 +276,21 @@
 
         <div class="lr-form-section">
           <h3>LR, Copy &amp; Route Details</h3>
-          <p class="pf-hint" style="margin:0 0 10px;">Company header, logo, GSTIN, PAN, CIN, UDYAM &amp; support phone auto-sync from <strong>GST Billing → Company &amp; Bank Settings</strong>.</p>
+          <p class="pf-hint" style="margin:0 0 10px;">Company header, GSTIN, PAN, CIN, UDYAM &amp; support phone auto-sync from <strong>GST Billing → Company &amp; Bank Settings</strong>. Upload a custom logo below anytime.</p>
+          <div class="doc-logo-bar">
+            <div class="doc-logo-preview" id="lr-logo-preview"><span>Default logo</span></div>
+            <div class="doc-logo-controls">
+              <input type="hidden" id="lr-logo-url" value="" />
+              <input type="file" id="lr-logo-file" accept="image/png,image/jpeg,image/webp" hidden />
+              <div class="doc-logo-actions">
+                <button type="button" class="admin-action-btn" id="lr-logo-pick">Upload Custom Logo</button>
+                <button type="button" class="admin-action-btn" id="lr-logo-reset">Use Default</button>
+                <button type="button" class="admin-action-btn" id="lr-logo-clear">Remove</button>
+              </div>
+              <input type="url" id="lr-logo-url-input" class="doc-logo-url-input" maxlength="500" placeholder="Or paste image URL (https://...)" />
+              <label class="doc-logo-check"><input type="checkbox" id="lr-logo-save-default" /> Also save as default company logo for future LRs &amp; invoices</label>
+            </div>
+          </div>
           <div class="lr-grid-4">
             <label><span>LR Date</span><input type="date" id="lr-date" required /></label>
             <label><span>LR Number</span><input type="text" id="lr-no" required maxlength="60" placeholder="e.g. NVL-2026-001" /></label>
@@ -407,7 +421,8 @@
       <div class="vt-modal-head no-print">
         <h2 id="lr-view-title">Lorry Receipt (LR)</h2>
         <div class="vt-modal-head-actions">
-          <button type="button" class="admin-action-btn is-book" id="lr-print-btn">Print / Save PDF</button>
+          <button type="button" class="admin-action-btn is-book" id="lr-pdf-btn">Download PDF</button>
+          <button type="button" class="admin-action-btn" id="lr-print-btn">Print</button>
           <button type="button" class="vt-modal-close" data-close-modal="lr-view-modal" aria-label="Close">×</button>
         </div>
       </div>
@@ -435,6 +450,20 @@
             <span>Auto-fill from Dispatch Lead / Lorry Receipt (optional)</span>
             <select id="gst-lead-picker"></select>
           </label>
+          <div class="doc-logo-bar" style="margin-top:12px;">
+            <div class="doc-logo-preview" id="gst-inv-logo-preview"><span>No logo</span></div>
+            <div class="doc-logo-controls">
+              <input type="hidden" id="gst-inv-logo-url" value="" />
+              <input type="file" id="gst-inv-logo-file" accept="image/png,image/jpeg,image/webp" hidden />
+              <div class="doc-logo-actions">
+                <button type="button" class="admin-action-btn" id="gst-inv-logo-pick">Upload Custom Logo</button>
+                <button type="button" class="admin-action-btn" id="gst-inv-logo-reset">Use Default</button>
+                <button type="button" class="admin-action-btn" id="gst-inv-logo-clear">Remove</button>
+              </div>
+              <input type="url" id="gst-inv-logo-url-input" class="doc-logo-url-input" maxlength="500" placeholder="Or paste image URL (https://...)" />
+              <label class="doc-logo-check"><input type="checkbox" id="gst-inv-logo-save-default" /> Also save as default company logo for future invoices &amp; LRs</label>
+            </div>
+          </div>
         </div>
 
         <div class="lr-form-section">
@@ -555,7 +584,8 @@
           <button type="button" class="admin-action-btn is-wa" id="gst-view-pay-btn">Collect Payment</button>
           <a class="admin-action-btn" id="gst-view-wa-btn" href="#" target="_blank" rel="noopener noreferrer">WhatsApp</a>
           <button type="button" class="admin-action-btn" id="gst-view-copy-btn">Copy Link</button>
-          <button type="button" class="admin-action-btn is-book" id="gst-view-print-btn">Print / Save PDF</button>
+          <button type="button" class="admin-action-btn is-book" id="gst-view-pdf-btn">Download PDF</button>
+          <button type="button" class="admin-action-btn" id="gst-view-print-btn">Print</button>
           <button type="button" class="vt-modal-close" data-close-modal="gst-view-modal" aria-label="Close">×</button>
         </div>
       </div>
@@ -622,6 +652,6 @@
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-  <script type="module" src="/assets/profile.js?v=gst1"></script>
+  <script type="module" src="/assets/profile.js?v=pdf1"></script>
 </body>
 </html>

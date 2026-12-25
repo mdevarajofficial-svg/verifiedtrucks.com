@@ -28,8 +28,10 @@ import {
   initGstBilling,
   openInvoiceFromLead,
   renderBillingSection,
+  saveDefaultSellerLogo,
 } from "./billing.js";
 import { safeImgSrc } from "./gst-shared.js";
+import { resizeLogoFileToDataUrl, runPdfButtonDownload, sanitizeLogoInput } from "./pdf-export.js";
 
 const SEEN_KEY = "vt_admin_seen_ms";
 const MANUAL_KEY = "vt_manual_session_v1";
@@ -2614,10 +2616,68 @@ function openLrGeneratorModal(lead) {
   document.getElementById("lr-ins-amount").value = existing?.insuranceAmount || "";
   document.getElementById("lr-ins-policy").value = existing?.insurancePolicyNo || "";
 
+  const sLogo = getSellerSettings()?.logoUrl || "";
+  const hasSavedLogo = existing?.sellerSnapshot && Object.prototype.hasOwnProperty.call(existing.sellerSnapshot, "logoUrl");
+  setLrModalLogo(hasSavedLogo ? existing.sellerSnapshot.logoUrl : sLogo);
+  const saveDefChk = document.getElementById("lr-logo-save-default");
+  if (saveDefChk) saveDefChk.checked = false;
+
   const msg = document.getElementById("lr-form-msg");
   if (msg) msg.hidden = true;
   openModal("lr-modal");
 }
+
+function setLrModalLogo(rawUrl) {
+  const clean = sanitizeLogoInput(rawUrl);
+  const hidden = document.getElementById("lr-logo-url");
+  const urlInput = document.getElementById("lr-logo-url-input");
+  const preview = document.getElementById("lr-logo-preview");
+  if (hidden) hidden.value = clean;
+  if (urlInput && /^https?:\/\//i.test(clean)) urlInput.value = clean;
+  else if (urlInput && !rawUrl) urlInput.value = "";
+  const safe = safeImgSrc(clean || "");
+  if (preview) {
+    preview.innerHTML = safe
+      ? `<img src="${escapeHtml(safe)}" alt="LR logo preview" />`
+      : `<span>No logo</span>`;
+  }
+}
+
+(() => {
+  const fileEl = document.getElementById("lr-logo-file");
+  const urlEl = document.getElementById("lr-logo-url-input");
+  document.getElementById("lr-logo-pick")?.addEventListener("click", () => fileEl?.click());
+  document.getElementById("lr-logo-reset")?.addEventListener("click", () => {
+    setLrModalLogo(getSellerSettings()?.logoUrl || "/assets/logo-128.png");
+  });
+  document.getElementById("lr-logo-clear")?.addEventListener("click", () => {
+    setLrModalLogo("");
+  });
+  urlEl?.addEventListener("input", () => {
+    const raw = urlEl.value.trim();
+    if (!raw) return;
+    const clean = sanitizeLogoInput(raw);
+    if (clean) setLrModalLogo(clean);
+  });
+  fileEl?.addEventListener("change", async () => {
+    const file = fileEl.files?.[0];
+    fileEl.value = "";
+    if (!file) return;
+    const msg = document.getElementById("lr-form-msg");
+    try {
+      const dataUrl = await resizeLogoFileToDataUrl(file, 320, 140);
+      if (urlEl) urlEl.value = "";
+      setLrModalLogo(dataUrl);
+      if (msg) msg.hidden = true;
+    } catch (err) {
+      if (msg) {
+        msg.hidden = false;
+        msg.className = "form-message error";
+        msg.textContent = err?.message || "Could not process logo image.";
+      }
+    }
+  });
+})();
 
 document.getElementById("lr-form")?.addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -2638,17 +2698,19 @@ document.getElementById("lr-form")?.addEventListener("submit", async (e) => {
   }));
 
   const s = getSellerSettings();
-  const sellerSnapshot = s ? {
-    companyName: s.companyName || "",
-    logoUrl: s.logoUrl || "",
-    address: [s.address, s.city, s.state, s.pincode].filter(Boolean).join(", "),
-    cin: s.cin || "",
-    pan: s.pan || "",
-    gstin: s.gstin || "",
-    udyam: s.udyam || "",
-    phone: s.phone || "",
-    email: s.email || "",
-  } : null;
+  const chosenLogo = sanitizeLogoInput(document.getElementById("lr-logo-url")?.value || "");
+  const saveLogoDefault = Boolean(document.getElementById("lr-logo-save-default")?.checked);
+  const sellerSnapshot = {
+    companyName: s?.companyName || "Nivinnya Transport and Logistics",
+    logoUrl: chosenLogo,
+    address: s ? [s.address, s.city, s.state, s.pincode].filter(Boolean).join(", ") : "",
+    cin: s?.cin || "",
+    pan: s?.pan || "GJUPD9836C",
+    gstin: s?.gstin || "29GJUPD9836C1ZL",
+    udyam: s?.udyam || "UDYAM-KR-02-0125116",
+    phone: s?.phone || "9113265599, 6363655596",
+    email: s?.email || "",
+  };
 
   const consigneeAddr = document.getElementById("lr-consignee-address").value.trim();
   const lr = {
@@ -2726,6 +2788,9 @@ document.getElementById("lr-form")?.addEventListener("submit", async (e) => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(lr),
     });
+    if (saveLogoDefault) {
+      await saveDefaultSellerLogo(chosenLogo).catch(() => {});
+    }
     await fetchServerState();
     closeModal("lr-modal");
     renderAdminView(true);
@@ -2773,7 +2838,8 @@ function renderLrSheetHtml(lr) {
   const liveSettings = getSellerSettings();
   const snap = lr.sellerSnapshot || {};
   const companyName = snap.companyName || liveSettings?.companyName || "Nivinnya Transport and Logistics";
-  const rawLogo = snap.logoUrl || liveSettings?.logoUrl || "/assets/logo-128.png";
+  const hasSnapLogo = Object.prototype.hasOwnProperty.call(snap, "logoUrl");
+  const rawLogo = hasSnapLogo ? snap.logoUrl : (liveSettings?.logoUrl || "/assets/logo-128.png");
   const logoSrc = safeImgSrc(rawLogo);
   const companyAddr = snap.address
     || (liveSettings ? [liveSettings.address, liveSettings.city, liveSettings.state, liveSettings.pincode].filter(Boolean).join(", ") : "")
@@ -2956,12 +3022,20 @@ function renderLrSheetHtml(lr) {
     </article>`;
 }
 
+let activeLrSheetNo = "LR";
+
 function openLrSheetModal(lr) {
   const mount = document.getElementById("lr-sheet-mount");
   if (!mount) return;
+  activeLrSheetNo = lr?.lrNo || "LR";
   mount.innerHTML = renderLrSheetHtml(lr);
   openModal("lr-view-modal");
 }
+
+document.getElementById("lr-pdf-btn")?.addEventListener("click", (e) => {
+  const sheet = document.querySelector("#lr-sheet-mount .lr-modern-sheet");
+  runPdfButtonDownload(e.currentTarget, sheet, `LR-${activeLrSheetNo}`, { fitOnePage: true });
+});
 
 document.getElementById("lr-print-btn")?.addEventListener("click", () => {
   document.body.classList.add("printing-lr");

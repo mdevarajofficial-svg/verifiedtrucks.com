@@ -3061,3 +3061,87 @@ body.vt-profile-body .status-tag.is-overdue {
     print-color-adjust: exact !important;
   }
 }
+
+/* ==================== CUSTOM LOGO PICKER (LR, GST INVOICE & SETTINGS) ==================== */
+.doc-logo-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 12px;
+  background: #f8fafc;
+}
+.doc-logo-preview {
+  width: 112px;
+  height: 58px;
+  flex-shrink: 0;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 4px;
+  font-size: 11px;
+  color: #64748b;
+  text-align: center;
+}
+.doc-logo-preview img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.doc-logo-controls {
+  flex: 1;
+  min-width: 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.doc-logo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.doc-logo-url-input {
+  width: 100%;
+  max-width: 380px;
+  padding: 7px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 12.5px;
+  background: #ffffff;
+  color: #0f172a;
+}
+.doc-logo-url-input:focus {
+  outline: none;
+  border-color: #f97316;
+  box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.14);
+}
+.doc-logo-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: #334155;
+  cursor: pointer;
+}
+.doc-logo-check input {
+  width: 15px;
+  height: 15px;
+  accent-color: #0b1f3a;
+}
+button[data-pdf-busy="1"] {
+  opacity: 0.72;
+  cursor: wait;
+}
+@media (max-width: 640px) {
+  .doc-logo-bar { padding: 10px; }
+  .doc-logo-preview { width: 92px; height: 48px; }
+  .doc-logo-controls { min-width: 0; width: 100%; }
+}

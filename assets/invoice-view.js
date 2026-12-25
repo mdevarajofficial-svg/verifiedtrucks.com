@@ -7,6 +7,7 @@ import {
   safeImgSrc,
   safeUpiHref,
 } from "./gst-shared.js";
+import { runPdfButtonDownload } from "./pdf-export.js";
 
 const params = new URLSearchParams(window.location.search);
 const id = params.get("id") || "";
@@ -17,9 +18,11 @@ const errEl = document.getElementById("pub-inv-error");
 const errMsgEl = document.getElementById("pub-inv-error-msg");
 const payBarEl = document.getElementById("pub-pay-bar");
 const mountEl = document.getElementById("pub-inv-mount");
+const pdfBtn = document.getElementById("pub-pdf-btn");
 const printBtn = document.getElementById("pub-print-btn");
 const topUpiBtn = document.getElementById("pub-upi-top-btn");
 const brandNameEl = document.getElementById("pub-brand-name");
+let currentInvoiceNo = "invoice";
 
 function showError(msg) {
   if (loadingEl) loadingEl.hidden = true;
@@ -37,6 +40,13 @@ async function copyValue(text, btn) {
     /* ignore */
   }
 }
+
+function triggerPdfDownload(btn) {
+  const sheet = mountEl?.querySelector(".gst-sheet");
+  runPdfButtonDownload(btn, sheet, `GST-Invoice-${currentInvoiceNo}`);
+}
+
+pdfBtn?.addEventListener("click", (e) => triggerPdfDownload(e.currentTarget));
 
 printBtn?.addEventListener("click", () => {
   document.body.classList.add("printing-invoice");
@@ -64,9 +74,11 @@ async function load() {
     const meta = invoiceStatusMeta(inv);
     const isPaid = meta.key === "paid" || Number(inv.balanceDue || 0) <= 0.01;
 
+    currentInvoiceNo = inv.invoiceNo || inv.id || "invoice";
     document.title = `Invoice ${inv.invoiceNo} — ${inv.seller?.companyName || "Verified Trucks"}`;
     if (brandNameEl && inv.seller?.companyName) brandNameEl.textContent = inv.seller.companyName;
     if (loadingEl) loadingEl.hidden = true;
+    if (pdfBtn) pdfBtn.hidden = false;
     if (printBtn) printBtn.hidden = false;
     if (topUpiBtn && upiLink && !isPaid) {
       topUpiBtn.href = upiLink;
@@ -91,7 +103,8 @@ async function load() {
               ${upiLink && !isPaid ? `<a class="pf-btn-primary" href="${escapeHtml(upiLink)}">Pay via GPay / PhonePe / Paytm</a>` : ""}
               ${inv.seller?.upiId && !isPaid ? `<button type="button" class="pf-btn-outline" id="pub-copy-upi">Copy UPI: ${escapeHtml(inv.seller.upiId)}</button>` : ""}
               ${inv.seller?.accountNumber && !isPaid ? `<button type="button" class="pf-btn-outline" id="pub-copy-bank">Copy Bank A/C</button>` : ""}
-              <button type="button" class="pf-btn-outline" id="pub-print-inline">Print / Save PDF</button>
+              <button type="button" class="pf-btn-outline" id="pub-pdf-inline">Download PDF</button>
+              <button type="button" class="pf-btn-outline" id="pub-print-inline">Print</button>
             </div>
           </div>
           ${qrSrc && !isPaid ? `
@@ -111,6 +124,7 @@ async function load() {
         ].filter(Boolean).join(" | ");
         copyValue(text, e.currentTarget);
       });
+      document.getElementById("pub-pdf-inline")?.addEventListener("click", (e) => triggerPdfDownload(e.currentTarget));
       document.getElementById("pub-print-inline")?.addEventListener("click", () => {
         document.body.classList.add("printing-invoice");
         window.print();
