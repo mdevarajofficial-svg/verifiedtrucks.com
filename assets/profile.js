@@ -21,6 +21,15 @@ import {
   uploadProfilePhoto,
 } from "./firebase.js";
 import { haversineKm } from "./mappls.js";
+import {
+  ensureBillingLoaded,
+  getInvoicesCount,
+  getSellerSettings,
+  initGstBilling,
+  openInvoiceFromLead,
+  renderBillingSection,
+} from "./billing.js";
+import { safeImgSrc } from "./gst-shared.js";
 
 const SEEN_KEY = "vt_admin_seen_ms";
 const MANUAL_KEY = "vt_manual_session_v1";
@@ -57,7 +66,7 @@ let allLoadsMap = new Map();
 let bidsByLoad = new Map();
 let serverState = { assignments: {}, tracking: {}, lrs: {}, leads: {} };
 
-let adminSection = "dispatch"; // dispatch | inbox | fleet | lrs
+let adminSection = "dispatch"; // dispatch | inbox | fleet | lrs | billing
 let adminFilter = "all";       // all | searching | follow_up | booked | assigned | in_transit | reached | lr
 let adminModeFilter = "all";   // all | road | courier | air | sea | rail | warehouse | callback
 let adminSearch = "";
@@ -558,6 +567,16 @@ function renderShell(forceRestart = false) {
   if (isAdmin) {
     stopMyLeads();
     syncNotifButton();
+    initGstBilling({
+      getIdToken: async () => (currentUser ? currentUser.getIdToken() : ""),
+      getLeads: () => combinedRawLeads(allLeads).map(mergeTripRecord),
+      onCountChange: () => {
+        if (activeRole() === "admin") renderAdminView(true);
+      },
+    });
+    ensureBillingLoaded(false).then(() => {
+      if (activeRole() === "admin") renderAdminView(true);
+    });
     startSharedSync();
     listenAdmin();
   } else {
@@ -1194,6 +1213,7 @@ function renderAdminCard(lead, { compact = false } = {}) {
       <div class="admin-lr-banner-actions">
         <button type="button" class="admin-action-btn" data-action="view-lr" data-id="${escapeHtml(lead.id)}">View / Print</button>
         <button type="button" class="admin-action-btn is-followup" data-action="open-lr" data-id="${escapeHtml(lead.id)}">Edit LR</button>
+        <button type="button" class="admin-action-btn is-book" data-action="open-gst-bill" data-id="${escapeHtml(lead.id)}">GST Bill</button>
       </div>
     </div>` : "";
 
@@ -1328,6 +1348,7 @@ function renderAdminCard(lead, { compact = false } = {}) {
           ${status !== "booked" ? `<button type="button" class="admin-action-btn is-book" data-action="book" data-id="${escapeHtml(lead.id)}">Mark booked</button>` : `<span class="admin-booked-tag">Booked</span>`}
           ${status !== "follow_up" && status !== "booked" ? `<button type="button" class="admin-action-btn is-followup" data-action="follow_up" data-id="${escapeHtml(lead.id)}">Follow up</button>` : ""}
           <button type="button" class="admin-action-btn is-lr" data-action="open-lr" data-id="${escapeHtml(lead.id)}">${lead.lr ? "Edit LR" : "Generate & Send LR"}</button>
+          <button type="button" class="admin-action-btn is-book" data-action="open-gst-bill" data-id="${escapeHtml(lead.id)}">GST Bill</button>
           ${hasDriver && stage.key !== "reached" ? `<button type="button" class="admin-action-btn" data-action="mark-delivered" data-id="${escapeHtml(lead.id)}">Mark delivered (100%)</button>` : ""}
           ${confirmingDelete
             ? `<button type="button" class="admin-action-btn is-danger" data-action="delete-confirm" data-id="${escapeHtml(lead.id)}">Confirm delete</button>
@@ -1424,6 +1445,7 @@ function renderAdminFleetSection(mergedList, board) {
             <div class="fleet-card-actions">
               ${s.key !== "reached" ? `<button type="button" class="admin-action-btn is-followup" data-action="mark-delivered" data-id="${escapeHtml(t.id)}">Mark delivered (100%)</button>` : ""}
               <button type="button" class="admin-action-btn is-lr" data-action="open-lr" data-id="${escapeHtml(t.id)}">${t.lr ? "Edit LR" : "Generate LR"}</button>
+              <button type="button" class="admin-action-btn is-book" data-action="open-gst-bill" data-id="${escapeHtml(t.id)}">GST Bill</button>
               ${t.lr ? `<button type="button" class="admin-action-btn" data-action="view-lr" data-id="${escapeHtml(t.id)}">View LR</button>` : ""}
             </div>
           </article>`;
@@ -1479,6 +1501,7 @@ function renderAdminLrsSection(mergedList, board) {
                 <div class="lr-ledger-btns">
                   <button type="button" class="admin-action-btn is-book" data-action="view-lr" data-id="${escapeHtml(t.id)}">View / Print</button>
                   <button type="button" class="admin-action-btn" data-action="open-lr" data-id="${escapeHtml(t.id)}">Edit</button>
+                  <button type="button" class="admin-action-btn is-wa" data-action="open-gst-bill" data-id="${escapeHtml(t.id)}">GST Bill</button>
                 </div>
               </td>
             </tr>`).join("")}
@@ -1520,11 +1543,13 @@ function renderAdminView(force = false) {
     fleet: enriched.filter((x) => ["assigned", "in_transit", "reached"].includes(x.life.key)).length,
   };
 
+  const invCount = getInvoicesCount();
   const sig = JSON.stringify([
     adminSection,
     adminFilter,
     adminModeFilter,
     adminSearch,
+    invCount,
     counts,
     Array.from(confirmDeleteIds),
     Array.from(adminFeedbackMap.entries()),
@@ -1561,10 +1586,10 @@ function renderAdminView(force = false) {
         <strong>${counts.in_transit}</strong>
         <small>${counts.reached} delivered</small>
       </button>
-      <button type="button" class="kpi-card" data-kpi-jump="lrs">
-        <span>LRs Issued</span>
-        <strong>${counts.lr}</strong>
-        <small>${counts.all} total leads</small>
+      <button type="button" class="kpi-card" data-kpi-jump="billing">
+        <span>GST Invoices</span>
+        <strong>${invCount}</strong>
+        <small>${counts.lr} LRs issued</small>
       </button>`;
   }
 
@@ -1574,6 +1599,7 @@ function renderAdminView(force = false) {
       ["inbox", `Fresh Alerts (${freshNotifs.length})`],
       ["fleet", `Live Tracking (${counts.fleet})`],
       ["lrs", `Lorry Receipts (${counts.lr})`],
+      ["billing", `GST Billing (${invCount})`],
     ];
     sectionTabs.innerHTML = sections.map(([key, label]) => (
       `<button type="button" class="seg-tab ${adminSection === key ? "is-active" : ""}" data-admin-section="${key}" role="tab" aria-selected="${adminSection === key ? "true" : "false"}">${label}</button>`
@@ -1627,6 +1653,17 @@ function renderAdminView(force = false) {
     }
   }
 
+  const modeFilterEl = document.getElementById("admin-mode-filter");
+  const searchEl = document.getElementById("admin-search");
+  if (modeFilterEl) modeFilterEl.hidden = adminSection === "billing";
+  if (searchEl) searchEl.hidden = adminSection === "billing";
+
+  if (adminSection === "billing") {
+    if (notifBox) { notifBox.hidden = true; notifBox.innerHTML = ""; }
+    if (filterBox) filterBox.hidden = true;
+    renderBillingSection(board);
+    return;
+  }
   if (adminSection === "fleet") {
     renderAdminFleetSection(mergedList, board);
     return;
@@ -1683,6 +1720,10 @@ async function handleAdminAction(action, id) {
 
   if (action === "open-lr") {
     openLrGeneratorModal(lead);
+    return;
+  }
+  if (action === "open-gst-bill") {
+    openInvoiceFromLead(lead);
     return;
   }
   if (action === "view-lr") {
@@ -1821,7 +1862,7 @@ document.getElementById("admin-panel")?.addEventListener("click", async (e) => {
   const kpiBtn = e.target.closest("[data-kpi-jump]");
   if (kpiBtn) {
     const target = kpiBtn.dataset.kpiJump;
-    if (target === "inbox" || target === "fleet" || target === "lrs") {
+    if (target === "inbox" || target === "fleet" || target === "lrs" || target === "billing") {
       adminSection = target;
     } else if (target === "all" || target === "follow_up" || target === "assigned") {
       adminSection = "dispatch";
@@ -2476,16 +2517,13 @@ document.getElementById("user-dashboard")?.addEventListener("click", (e) => {
 function addLrItemRow(item = {}) {
   const tbody = document.getElementById("lr-items-body");
   if (!tbody) return;
-  const rowIndex = tbody.children.length + 1;
   const tr = document.createElement("tr");
   tr.innerHTML = `
-    <td><input type="text" data-col="srNo" value="${escapeHtml(item.srNo ?? rowIndex)}" /></td>
-    <td><input type="text" data-col="description" value="${escapeHtml(item.description || "")}" placeholder="Goods description" /></td>
-    <td><input type="text" data-col="packagingType" value="${escapeHtml(item.packagingType || "")}" placeholder="Box / Loose / LxBxH" /></td>
-    <td><input type="text" data-col="articles" value="${escapeHtml(item.articles || "")}" placeholder="e.g. 20" /></td>
+    <td><input type="text" data-col="hsnCode" value="${escapeHtml(item.hsnCode || item.packagingType || "996511")}" placeholder="e.g. 392069" class="tabular-mono" /></td>
+    <td><input type="text" data-col="description" value="${escapeHtml(item.description || "")}" placeholder="Product / material description" /></td>
+    <td><input type="text" data-col="articles" value="${escapeHtml(item.articles || "")}" placeholder="e.g. 28" class="tabular-mono" /></td>
     <td><input type="text" data-col="weight" value="${escapeHtml(item.weight || "")}" placeholder="e.g. 9 T" /></td>
-    <td><input type="text" data-col="freightRate" value="${escapeHtml(item.freightRate || "")}" placeholder="Rate" /></td>
-    <td><input type="text" data-col="freightAmount" value="${escapeHtml(item.freightAmount || "")}" placeholder="Amount" /></td>
+    <td><input type="text" data-col="freightAmount" value="${escapeHtml(item.freightAmount || item.freightRate || "")}" placeholder="e.g. 184660" class="tabular-mono" /></td>
     <td><button type="button" class="lr-remove-row" aria-label="Remove row">×</button></td>`;
   tbody.appendChild(tr);
 }
@@ -2521,18 +2559,28 @@ function openLrGeneratorModal(lead) {
   document.getElementById("lr-date").value = existing?.lrDate || today;
   document.getElementById("lr-no").value = existing?.lrNo || `NVL-${today.slice(0, 4)}-${shortCode}`;
   document.getElementById("lr-vehicle-no").value = existing?.vehicleNo || lead.assignedVehicleNumber || "";
+  document.getElementById("lr-copy-code").value = existing?.copyCode || "A";
+  document.getElementById("lr-page-label").value = existing?.pageLabel || "1 of 1";
   document.getElementById("lr-mode").value = existing?.transportMode || "By Road";
   document.getElementById("lr-from").value = existing?.from || lead.loadingLocation || "";
   document.getElementById("lr-to").value = existing?.to || lead.unloadingLocation || "";
   document.getElementById("lr-delivery-type").value = existing?.deliveryType || "Door Delivery";
   document.getElementById("lr-payment-status").value = existing?.paymentStatus || "To Be Billed";
+  document.getElementById("lr-to-pay").value = existing?.toPay || (existing?.paymentStatus === "To Pay" ? "Yes" : "No");
+  document.getElementById("lr-otp-note").value = existing?.otpNote ?? "Ask OTP from the party";
 
-  document.getElementById("lr-consignor-name").value = existing?.consignor?.name || lead.customerName || "";
+  document.getElementById("lr-consignor-name").value = existing?.consignor?.name || lead.companyName || lead.customerName || "";
   document.getElementById("lr-consignor-gst").value = existing?.consignor?.gstNo || "";
   document.getElementById("lr-consignor-address").value = existing?.consignor?.address || lead.pickupAddress || lead.loadingLocation || "";
-  document.getElementById("lr-eway").value = existing?.consignor?.eWayBillNo || "";
-  document.getElementById("lr-invoice").value = existing?.consignor?.invoiceNo || "";
   document.getElementById("lr-consignor-phone").value = existing?.consignor?.phoneNo || lead.contactPhone || "";
+
+  document.getElementById("lr-eway").value = existing?.consignor?.eWayBillNo || existing?.eWayBillNo || "";
+  document.getElementById("lr-eway-date").value = existing?.eWayBillDate || "";
+  document.getElementById("lr-eway-expiry").value = existing?.eWayBillExpiry || "";
+  document.getElementById("lr-invoice").value = existing?.consignor?.invoiceNo || existing?.invoiceNo || "";
+  document.getElementById("lr-invoice-date").value = existing?.invoiceDate || existing?.lrDate || today;
+  document.getElementById("lr-invoice-amount").value = existing?.invoiceAmount || (lead.quoteAmount != null ? String(lead.quoteAmount) : "");
+  document.getElementById("lr-delivery-at").value = existing?.deliveryAt || existing?.consignee?.address || lead.dropAddress || lead.unloadingLocation || "";
 
   document.getElementById("lr-consignee-name").value = existing?.consignee?.name || "";
   document.getElementById("lr-consignee-gst").value = existing?.consignee?.gstNo || "";
@@ -2542,13 +2590,11 @@ function openLrGeneratorModal(lead) {
   const tbody = document.getElementById("lr-items-body");
   tbody.innerHTML = "";
   const items = existing?.items?.length ? existing.items : [{
-    srNo: "1",
+    hsnCode: getSellerSettings()?.defaultHsnSac || "996511",
     description: `Commercial goods (${sizeText(lead)} ${bodyText(lead)})`,
-    packagingType: bodyText(lead),
     articles: "",
     weight: lead.tonnage != null && lead.tonnage !== "" ? `${lead.tonnage} T` : "",
-    freightRate: lead.quoteAmount != null ? `₹${lead.quoteAmount}` : "",
-    freightAmount: lead.quoteAmount != null ? `₹${lead.quoteAmount}` : "",
+    freightAmount: lead.quoteAmount != null ? String(lead.quoteAmount) : "",
   }];
   items.forEach(addLrItemRow);
 
@@ -2581,27 +2627,54 @@ document.getElementById("lr-form")?.addEventListener("submit", async (e) => {
   const btn = document.getElementById("lr-save-btn");
 
   const items = Array.from(document.querySelectorAll("#lr-items-body tr")).map((tr, idx) => ({
-    srNo: tr.querySelector('[data-col="srNo"]')?.value.trim() || String(idx + 1),
+    srNo: String(idx + 1),
+    hsnCode: tr.querySelector('[data-col="hsnCode"]')?.value.trim() || "",
     description: tr.querySelector('[data-col="description"]')?.value.trim() || "",
-    packagingType: tr.querySelector('[data-col="packagingType"]')?.value.trim() || "",
+    packagingType: "",
     articles: tr.querySelector('[data-col="articles"]')?.value.trim() || "",
     weight: tr.querySelector('[data-col="weight"]')?.value.trim() || "",
-    freightRate: tr.querySelector('[data-col="freightRate"]')?.value.trim() || "",
+    freightRate: "",
     freightAmount: tr.querySelector('[data-col="freightAmount"]')?.value.trim() || "",
   }));
 
+  const s = getSellerSettings();
+  const sellerSnapshot = s ? {
+    companyName: s.companyName || "",
+    logoUrl: s.logoUrl || "",
+    address: [s.address, s.city, s.state, s.pincode].filter(Boolean).join(", "),
+    cin: s.cin || "",
+    pan: s.pan || "",
+    gstin: s.gstin || "",
+    udyam: s.udyam || "",
+    phone: s.phone || "",
+    email: s.email || "",
+  } : null;
+
+  const consigneeAddr = document.getElementById("lr-consignee-address").value.trim();
   const lr = {
     leadId,
     loadId,
     lrDate: document.getElementById("lr-date").value,
     lrNo: document.getElementById("lr-no").value.trim(),
     vehicleNo: document.getElementById("lr-vehicle-no").value.trim().toUpperCase(),
+    copyCode: (document.getElementById("lr-copy-code").value.trim() || "A").toUpperCase(),
+    pageLabel: document.getElementById("lr-page-label").value.trim() || "1 of 1",
+    otpNote: document.getElementById("lr-otp-note").value.trim(),
     transportMode: document.getElementById("lr-mode").value.trim() || "By Road",
     from: document.getElementById("lr-from").value.trim(),
     to: document.getElementById("lr-to").value.trim(),
     deliveryType: document.getElementById("lr-delivery-type").value,
     paymentStatus: document.getElementById("lr-payment-status").value,
+    toPay: document.getElementById("lr-to-pay").value || "No",
+    eWayBillNo: document.getElementById("lr-eway").value.trim(),
+    eWayBillDate: document.getElementById("lr-eway-date").value,
+    eWayBillExpiry: document.getElementById("lr-eway-expiry").value,
+    invoiceNo: document.getElementById("lr-invoice").value.trim(),
+    invoiceDate: document.getElementById("lr-invoice-date").value,
+    invoiceAmount: document.getElementById("lr-invoice-amount").value.trim(),
+    deliveryAt: document.getElementById("lr-delivery-at").value.trim() || consigneeAddr,
     freightToBeBilled: document.getElementById("lr-freight-billed").value.trim() || "Freight To Be Billed",
+    sellerSnapshot,
     consignor: {
       name: document.getElementById("lr-consignor-name").value.trim(),
       gstNo: document.getElementById("lr-consignor-gst").value.trim().toUpperCase(),
@@ -2614,7 +2687,7 @@ document.getElementById("lr-form")?.addEventListener("submit", async (e) => {
       name: document.getElementById("lr-consignee-name").value.trim(),
       gstNo: document.getElementById("lr-consignee-gst").value.trim().toUpperCase(),
       phoneNo: document.getElementById("lr-consignee-phone").value.trim(),
-      address: document.getElementById("lr-consignee-address").value.trim(),
+      address: consigneeAddr,
     },
     items,
     totals: {
@@ -2668,127 +2741,218 @@ document.getElementById("lr-form")?.addEventListener("submit", async (e) => {
   }
 });
 
+function formatLrDate(iso) {
+  if (!iso) return "—";
+  const d = new Date(`${String(iso).slice(0, 10)}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return String(iso);
+  return d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+}
+
+function formatLrRupee(val) {
+  const s = String(val ?? "").trim();
+  if (!s) return "—";
+  const n = Number(s.replace(/[^0-9.]/g, ""));
+  if (Number.isFinite(n) && /^[₹,\s0-9.]+$/.test(s)) {
+    return `₹ ${n.toLocaleString("en-IN")}`;
+  }
+  return s;
+}
+
+function renderCornerMarker() {
+  return `<svg class="lrm-marker" viewBox="0 0 18 18" width="16" height="16" aria-hidden="true">
+    <rect x="1" y="1" width="16" height="16" fill="#111827"/>
+    <rect x="3" y="3" width="5" height="5" fill="#fff"/>
+    <rect x="10" y="3" width="5" height="5" fill="#fff"/>
+    <rect x="3" y="10" width="5" height="5" fill="#fff"/>
+    <rect x="4.5" y="4.5" width="2" height="2" fill="#111827"/>
+    <rect x="11.5" y="11.5" width="3.5" height="3.5" fill="#fff"/>
+  </svg>`;
+}
+
 function renderLrSheetHtml(lr) {
+  const liveSettings = getSellerSettings();
+  const snap = lr.sellerSnapshot || {};
+  const companyName = snap.companyName || liveSettings?.companyName || "Nivinnya Transport and Logistics";
+  const rawLogo = snap.logoUrl || liveSettings?.logoUrl || "/assets/logo-128.png";
+  const logoSrc = safeImgSrc(rawLogo);
+  const companyAddr = snap.address
+    || (liveSettings ? [liveSettings.address, liveSettings.city, liveSettings.state, liveSettings.pincode].filter(Boolean).join(", ") : "")
+    || "170/7, No 15, 2nd Floor, JS Building, JS Layout, Sarjapur Road, Attibele, Bengaluru, Karnataka - 562107";
+  const companyCin = snap.cin || liveSettings?.cin || "";
+  const companyPan = snap.pan || liveSettings?.pan || "GJUPD9836C";
+  const companyGstin = snap.gstin || liveSettings?.gstin || "29GJUPD9836C1ZL";
+  const companyUdyam = snap.udyam || liveSettings?.udyam || "UDYAM-KR-02-0125116";
+  const companyPhone = snap.phone || liveSettings?.phone || "9113265599, 6363655596";
+
+  const idBits = [
+    companyCin ? `CIN : ${companyCin}` : "",
+    companyPan ? `PAN : ${companyPan}` : "",
+    companyGstin ? `GSTIN : ${companyGstin}` : "",
+    !companyCin && companyUdyam ? `UDYAM : ${companyUdyam}` : "",
+  ].filter(Boolean).join(" | ");
+
+  const ewayNo = lr.eWayBillNo || lr.consignor?.eWayBillNo || "—";
+  const invNo = lr.invoiceNo || lr.consignor?.invoiceNo || "—";
+  const invDate = lr.invoiceDate || lr.lrDate || "";
+  const toPay = lr.toPay || (lr.paymentStatus === "To Pay" ? "Yes" : "No");
+  const deliveryAt = lr.deliveryAt || lr.consignee?.address || lr.to || "—";
   const items = Array.isArray(lr.items) && lr.items.length ? lr.items : [{}];
-  const minRows = Math.max(4, items.length);
-  const rowsHtml = Array.from({ length: minRows }).map((_, idx) => {
-    const item = items[idx];
+
+  const rowsHtml = items.map((item) => {
+    const hsn = item?.hsnCode || item?.packagingType || "—";
+    const qty = item?.articles || "0";
+    const amt = item?.freightAmount || item?.freightRate || "";
     return `
       <tr>
-        <td class="lr-c-center">${escapeHtml(item ? (item.srNo || (idx + 1)) : "")}</td>
-        <td>${escapeHtml(item?.description || "")}</td>
-        <td>${escapeHtml(item?.packagingType || "")}</td>
-        <td class="lr-c-center">${escapeHtml(item?.articles || "")}</td>
-        <td class="lr-c-center">${escapeHtml(item?.weight || "")}</td>
-        <td class="lr-c-right">${escapeHtml(item?.freightRate || "")}</td>
-        ${idx === 0 ? `<td class="lr-billed-cell" rowspan="${minRows}">${escapeHtml(item?.freightAmount || "")}<div class="lr-billed-label">${escapeHtml(lr.freightToBeBilled || "Freight To Be Billed")}</div></td>` : ""}
+        <td class="lrm-mono">${escapeHtml(hsn)}</td>
+        <td>${escapeHtml(item?.description || "")}${item?.weight ? ` <span class="lrm-muted">(${escapeHtml(item.weight)})</span>` : ""}</td>
+        <td class="lrm-mono">${escapeHtml(qty)}</td>
+        <td class="lrm-mono lrm-r">${escapeHtml(formatLrRupee(amt))}</td>
       </tr>`;
   }).join("");
 
+  const initials = companyName.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("") || "NT";
+
   return `
-    <article class="lr-sheet">
-      <div class="lr-sheet-header">
-        <div class="lr-brand-block">
-          <svg class="lr-brand-mark" viewBox="0 0 64 52" width="54" height="44" aria-hidden="true">
-            <path d="M8 42V10h8l14 22V10h8v32h-8L16 20v22H8z" fill="#334155"/>
-            <ellipse cx="38" cy="26" rx="18" ry="18" fill="none" stroke="#334155" stroke-width="2.2"/>
-            <path d="M22 26h32M38 8v36M26 15c7 4 17 4 24 0M26 37c7-4 17-4 24 0" fill="none" stroke="#475569" stroke-width="1.5"/>
-            <path d="M40 26l14-6-6 12-2-4-6-2z" fill="#ca8a04"/>
-          </svg>
-          <div>
-            <div class="lr-brand-name">NIVINNYA</div>
-            <div class="lr-brand-sub">TRANSPORT AND LOGISTICS</div>
+    <article class="lr-modern-sheet">
+      <div class="lrm-top-bar">
+        ${renderCornerMarker()}
+        <div class="lrm-copy-badge">${escapeHtml(lr.copyCode || "A")}</div>
+        <div class="lrm-top-right">
+          <span class="lrm-mono">${escapeHtml(lr.lrNo || "LR")} / ${escapeHtml(lr.pageLabel || "1 of 1")}</span>
+          ${renderCornerMarker()}
+        </div>
+      </div>
+
+      <div class="lrm-body">
+        <header class="lrm-company-head">
+          <div class="lrm-company-left">
+            <div class="lrm-brand-row">
+              ${logoSrc ? `<img class="lrm-logo" src="${escapeHtml(logoSrc)}" alt="${escapeHtml(companyName)}" />` : ""}
+              <strong class="lrm-company-name">${escapeHtml(companyName)}</strong>
+            </div>
+            <p class="lrm-company-line">${escapeHtml(companyAddr)}</p>
+            ${idBits ? `<p class="lrm-company-line lrm-mono">${escapeHtml(idBits)}</p>` : ""}
+            <p class="lrm-company-line">Consigner Support : <strong class="lrm-mono">${escapeHtml(companyPhone)}</strong></p>
+          </div>
+          ${lr.otpNote ? `
+            <div class="lrm-otp-box">
+              <strong>${escapeHtml(lr.otpNote)}</strong>
+              <span>OTP लोडिंग पार्टी से मांगें</span>
+            </div>` : ""}
+        </header>
+
+        <section class="lrm-main-card">
+          <div class="lrm-party-row">
+            <div class="lrm-party-col">
+              <div class="lrm-label">Consigner M/s</div>
+              <div class="lrm-party-name">${escapeHtml(lr.consignor?.name || "—")}</div>
+              ${lr.consignor?.address ? `<p class="lrm-party-text">${escapeHtml(lr.consignor.address)}</p>` : ""}
+              ${lr.consignor?.phoneNo ? `<p class="lrm-party-text">Contact : <span class="lrm-mono">${escapeHtml(lr.consignor.phoneNo)}</span></p>` : ""}
+              ${lr.consignor?.gstNo ? `<p class="lrm-party-text">GSTIN: <span class="lrm-mono">${escapeHtml(lr.consignor.gstNo)}</span></p>` : ""}
+            </div>
+            <div class="lrm-party-col lrm-right">
+              <div class="lrm-label">Consignee M/s</div>
+              <div class="lrm-party-name">${escapeHtml(lr.consignee?.name || "—")}</div>
+              ${lr.consignee?.address ? `<p class="lrm-party-text">${escapeHtml(lr.consignee.address)}</p>` : ""}
+              ${lr.consignee?.phoneNo ? `<p class="lrm-party-text">Contact : <span class="lrm-mono">${escapeHtml(lr.consignee.phoneNo)}</span></p>` : ""}
+              ${lr.consignee?.gstNo ? `<p class="lrm-party-text">GSTIN: <span class="lrm-mono">${escapeHtml(lr.consignee.gstNo)}</span></p>` : ""}
+            </div>
+          </div>
+
+          <div class="lrm-lr-row">
+            <div>
+              <div class="lrm-label">LR Number</div>
+              <div class="lrm-big-val lrm-mono">${escapeHtml(lr.lrNo || "—")}</div>
+            </div>
+            <div class="lrm-right">
+              <div class="lrm-label">Vehicle Number</div>
+              <div class="lrm-big-val lrm-mono">${escapeHtml(lr.vehicleNo || "—")}</div>
+            </div>
+          </div>
+
+          <div class="lrm-route-row">
+            <div class="lrm-route-end">
+              <div class="lrm-label">From</div>
+              <div class="lrm-big-val">${escapeHtml(lr.from || "—")}</div>
+            </div>
+            <div class="lrm-route-line" aria-hidden="true">
+              <span></span>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#eef2f6"/><path d="M8 12l8-4-3 4 3 4-8-4z" fill="#1e293b" transform="rotate(180 12 12)"/></svg>
+              <span></span>
+            </div>
+            <div class="lrm-route-end lrm-right">
+              <div class="lrm-label">To</div>
+              <div class="lrm-big-val">${escapeHtml(lr.to || "—")}</div>
+            </div>
+          </div>
+        </section>
+
+        <div class="lrm-strip-row">
+          <div class="lrm-strip-tag">e-Way Bill</div>
+          <div class="lrm-strip-fields">
+            <span><small>No.</small> <strong class="lrm-mono">${escapeHtml(ewayNo)}</strong></span>
+            <span><small>Date</small> <strong>${escapeHtml(formatLrDate(lr.eWayBillDate))}</strong></span>
+            <span><small>Expiry</small> <strong>${escapeHtml(formatLrDate(lr.eWayBillExpiry))}</strong></span>
           </div>
         </div>
-        <div class="lr-office-block">
-          <strong>Office Address:</strong> 170/7, No 15, 2<sup>nd</sup> Floor,<br />
-          JS Building, JS Layout, Sarjapur Road,<br />
-          Attibele, Bangalore, Karnataka - 562107
+
+        <div class="lrm-strip-row">
+          <div class="lrm-strip-tag">Invoice</div>
+          <div class="lrm-strip-fields">
+            <span><small>No.</small> <strong class="lrm-mono">${escapeHtml(invNo)}</strong></span>
+            <span><small>Date</small> <strong>${escapeHtml(formatLrDate(invDate))}</strong></span>
+            <span><small>Amount</small> <strong class="lrm-mono">${escapeHtml(formatLrRupee(lr.invoiceAmount || lr.totals?.freight))}</strong></span>
+            <span><small>To Pay</small> <strong>${escapeHtml(toPay)}</strong></span>
+          </div>
         </div>
-        <div class="lr-reg-block">
-          <div>Phone No. 9113265599, 6363655596</div>
-          <div>nivinnyatransportandlogistics@gmail.com</div>
-          <div><strong>GST NO: 29GJUPD9836C1ZL</strong></div>
-          <div><strong>UDYAM Reg No: UDYAM-KR-02-0125116</strong></div>
+
+        <table class="lrm-table">
+          <thead>
+            <tr>
+              <th style="width:18%;">HSN Code</th>
+              <th style="width:42%;">Product Description</th>
+              <th style="width:18%;">Unit/s</th>
+              <th style="width:22%;" class="lrm-r">Taxable Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rowsHtml}
+          </tbody>
+        </table>
+
+        <div class="lrm-sign-row">
+          <div class="lrm-delivery-at">
+            <div class="lrm-label">Delivery At:</div>
+            <p>${escapeHtml(deliveryAt)}</p>
+            ${lr.insured ? `<p class="lrm-ins-line">Insured: ${escapeHtml(lr.insuranceCompany || "")} · Policy ${escapeHtml(lr.insurancePolicyNo || "")} (${escapeHtml(lr.insuranceAmount || "")})</p>` : ""}
+          </div>
+          <div class="lrm-auth-sign">
+            <strong>Authorized signatory by ${escapeHtml(companyName)}</strong>
+            <p>(Always mention correct vehicle number on E-way bill/Invoice,<br/>${escapeHtml(companyName)} is not accountable for any Sales Tax disputes)</p>
+            <div class="lrm-stamp" aria-hidden="true"><span>${escapeHtml(initials)}</span></div>
+          </div>
         </div>
       </div>
 
-      <p class="lr-notice">
-        <strong>Notice:</strong> Without the consignee’s written permission this consignment will not be delivered, re-routed or rebooked and it should be delivered at the destination. Lorry Receipt will be delivered to the only consignee. Without prior approval, lorry receipt cannot be handover to anyone.
-      </p>
-
-      <table class="lr-party-table">
-        <tr>
-          <td class="lr-party-col">
-            <div class="lr-line"><strong>Consignor:</strong> ${escapeHtml(lr.consignor?.name || "")}</div>
-            <div class="lr-line"><strong>GST No:</strong> ${escapeHtml(lr.consignor?.gstNo || "")}</div>
-            <div class="lr-line lr-addr-box"><strong>Address:</strong> ${escapeHtml(lr.consignor?.address || "")}</div>
-            <div class="lr-sub-split">
-              <div><strong>E-Way Bill No:</strong> ${escapeHtml(lr.consignor?.eWayBillNo || "")}</div>
-              <div><strong>Invoice No:</strong> ${escapeHtml(lr.consignor?.invoiceNo || "")}</div>
-              <div><strong>Phone No:</strong> ${escapeHtml(lr.consignor?.phoneNo || "")}</div>
+      <footer class="lrm-pod-zone">
+        <div class="lrm-pod-content">
+          <div class="lrm-pod-left">
+            <strong>Proof of Delivery remarks</strong>
+          </div>
+          <div class="lrm-pod-right">
+            <strong>Stamp &amp; Signature of Consignee M/s</strong>
+            <div class="lrm-pod-fields">
+              <span>Mobile No. ___________________</span>
+              <span>Date _____________</span>
             </div>
-          </td>
-          <td class="lr-party-col">
-            <div class="lr-line"><strong>Consignee:</strong> ${escapeHtml(lr.consignee?.name || "")}</div>
-            <div class="lr-line"><strong>GST NO:</strong> ${escapeHtml(lr.consignee?.gstNo || "")}</div>
-            <div class="lr-line"><strong>Phone No:</strong> ${escapeHtml(lr.consignee?.phoneNo || "")}</div>
-            <div class="lr-line lr-addr-box"><strong>Address:</strong> ${escapeHtml(lr.consignee?.address || "")}</div>
-          </td>
-          <td class="lr-meta-col">
-            <div class="lr-line"><strong>LR Date :</strong> ${escapeHtml(lr.lrDate || "")}</div>
-            <div class="lr-line"><strong>LR NO:</strong> ${escapeHtml(lr.lrNo || "")}</div>
-            <div class="lr-line"><strong>Vehicle No:</strong> ${escapeHtml(lr.vehicleNo || "")}</div>
-            <div class="lr-line"><strong>Transport Mode:</strong> ${escapeHtml(lr.transportMode || "By Road")}</div>
-            <div class="lr-line"><strong>From :</strong> ${escapeHtml(lr.from || "")}</div>
-            <div class="lr-line"><strong>To :</strong> ${escapeHtml(lr.to || "")}</div>
-            <div class="lr-line"><strong>Delivery Type :</strong> ${escapeHtml(lr.deliveryType || "")}</div>
-            <div class="lr-line"><strong>Payment Status:</strong> ${escapeHtml(lr.paymentStatus || "")}</div>
-          </td>
-        </tr>
-      </table>
-
-      <table class="lr-items-table">
-        <thead>
-          <tr>
-            <th style="width:7%;">Sr<br/>No.</th>
-            <th style="width:33%;">Product / Material Description</th>
-            <th style="width:16%;">Packaging Type<br/>(L x B x H)</th>
-            <th style="width:11%;">Articles<br/>Packages</th>
-            <th style="width:10%;">Weight</th>
-            <th style="width:11%;">Freight Rate</th>
-            <th style="width:12%;"></th>
-          </tr>
-        </thead>
-        <tbody>
-          ${rowsHtml}
-          <tr class="lr-total-row">
-            <td><strong>Total:</strong></td>
-            <td></td>
-            <td></td>
-            <td class="lr-c-center"><strong>${escapeHtml(lr.totals?.articles || "")}</strong></td>
-            <td class="lr-c-center"><strong>${escapeHtml(lr.totals?.weight || "")}</strong></td>
-            <td class="lr-c-right"><strong>${escapeHtml(lr.totals?.freight || "")}</strong></td>
-            <td></td>
-          </tr>
-        </tbody>
-      </table>
-
-      <div class="lr-insurance-line">
-        <span><strong>AT Owner’s Risk: Insurance the Customer has stated that</strong></span>
-        <span class="lr-check-item"><span class="lr-box">${lr.insured ? "✓" : ""}</span> <strong>He has Insured the Consigment.</strong></span>
-        <span class="lr-check-item"><span class="lr-box">${!lr.insured ? "✓" : ""}</span> <strong>He has not Insured the consignment.</strong></span>
-      </div>
-      <div class="lr-insurance-fields">
-        <div><strong>Company</strong> ${escapeHtml(lr.insuranceCompany || "")}</div>
-        <div><strong>Amount</strong> ${escapeHtml(lr.insuranceAmount || "")}</div>
-        <div><strong>Policy No.</strong> ${escapeHtml(lr.insurancePolicyNo || "")}</div>
-      </div>
-
-      <div class="lr-signatures">
-        <div><strong>Receiver’s Signature</strong></div>
-        <div><strong>For Nivinnya Transport and Logistics</strong></div>
-      </div>
+          </div>
+        </div>
+        <div class="lrm-pod-corners">
+          ${renderCornerMarker()}
+          ${renderCornerMarker()}
+        </div>
+      </footer>
     </article>`;
 }
 
@@ -2800,7 +2964,11 @@ function openLrSheetModal(lr) {
 }
 
 document.getElementById("lr-print-btn")?.addEventListener("click", () => {
+  document.body.classList.add("printing-lr");
+  const cleanup = () => document.body.classList.remove("printing-lr");
+  window.addEventListener("afterprint", cleanup, { once: true });
   window.print();
+  setTimeout(cleanup, 1200);
 });
 
 completeGoogleRedirect().catch((err) => {

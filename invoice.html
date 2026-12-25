@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>GST Tax Invoice — Verified Trucks</title>
+  <meta name="robots" content="noindex,nofollow" />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32x32.png" />
+  <meta name="theme-color" content="#0b1f3a" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=JetBrains+Mono:wght@500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/profile.css?v=gst1" />
+</head>
+<body class="vt-profile-body vt-invoice-public-body">
+  <header class="pf-header no-print">
+    <div class="pf-container pf-header-inner">
+      <a href="/" class="pf-brand">
+        <img src="/assets/logo-128.png" alt="" width="32" height="32" />
+        <span id="pub-brand-name">Verified Trucks</span>
+      </a>
+      <div class="pf-header-actions">
+        <button type="button" class="pf-btn-outline" id="pub-print-btn" hidden>Print / Save PDF</button>
+        <a class="pf-btn-primary" id="pub-upi-top-btn" href="#" hidden>Pay via UPI</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="pf-main">
+    <div class="pf-container pub-inv-wrap">
+      <div id="pub-inv-loading" class="empty-note">Loading GST Tax Invoice…</div>
+      <div id="pub-inv-error" class="pf-card pub-inv-error" hidden>
+        <h2>Invoice Unavailable</h2>
+        <p id="pub-inv-error-msg">This invoice link may be invalid or removed.</p>
+        <a href="/" class="pf-btn-primary" style="margin-top:12px;">Back to Homepage</a>
+      </div>
+
+      <section id="pub-pay-bar" class="pub-pay-bar no-print" hidden></section>
+      <div id="pub-inv-mount" hidden></div>
+    </div>
+  </main>
+
+  <script type="module" src="/assets/invoice-view.js?v=1"></script>
+</body>
+</html>

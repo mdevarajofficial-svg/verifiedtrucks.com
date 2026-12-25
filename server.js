@@ -2,6 +2,7 @@ const express = require('express');
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
+const QRCode = require('qrcode');
 
 const app = express();
 const ROOT_DIR = __dirname;
@@ -62,7 +63,7 @@ app.use((req, res, next) => {
 function readStore() {
   try {
     if (!fs.existsSync(STORE_PATH)) {
-      return { profiles: {}, assignments: {}, tracking: {}, lrs: {}, leads: {} };
+      return { profiles: {}, assignments: {}, tracking: {}, lrs: {}, leads: {}, billingSettings: null, invoices: {}, invoiceSeq: 1 };
     }
     const parsed = JSON.parse(fs.readFileSync(STORE_PATH, 'utf-8'));
     return {
@@ -71,9 +72,12 @@ function readStore() {
       tracking: parsed.tracking || {},
       lrs: parsed.lrs || {},
       leads: parsed.leads || {},
+      billingSettings: parsed.billingSettings || null,
+      invoices: parsed.invoices || {},
+      invoiceSeq: Number.isFinite(Number(parsed.invoiceSeq)) && Number(parsed.invoiceSeq) >= 1 ? Math.floor(Number(parsed.invoiceSeq)) : 1,
     };
   } catch {
-    return { profiles: {}, assignments: {}, tracking: {}, lrs: {}, leads: {} };
+    return { profiles: {}, assignments: {}, tracking: {}, lrs: {}, leads: {}, billingSettings: null, invoices: {}, invoiceSeq: 1 };
   }
 }
 
@@ -667,6 +671,565 @@ app.get('/firebase-config.json', (req, res) => {
   }
 });
 
+// ================= GST BILLING & PAYMENT COLLECTION =================
+const ADMIN_EMAILS_SET = new Set(['mdevarajofficial@gmail.com']);
+
+const DEFAULT_BILLING_SETTINGS = {
+  companyName: 'Nivinnya Transport and Logistics',
+  tradeName: 'Verified Trucks',
+  tagline: 'PTL & FTL Road Freight Specialists',
+  logoUrl: '/assets/logo-128.png',
+  gstin: '29GJUPD9836C1ZL',
+  pan: 'GJUPD9836C',
+  udyam: 'UDYAM-KR-02-0125116',
+  cin: '',
+  address: '170/7, No 15, 2nd Floor, JS Building, JS Layout, Sarjapur Road, Attibele',
+  city: 'Bengaluru',
+  state: 'Karnataka',
+  stateCode: '29',
+  pincode: '562107',
+  phone: '9113265599, 6363655596',
+  email: 'nivinnyatransportandlogistics@gmail.com',
+  website: 'https://verifiedtrucks.com',
+  invoicePrefix: 'NVL/26-27/',
+  nextSeq: 1,
+  defaultHsnSac: '996511',
+  defaultGstRate: 5,
+  defaultDueDays: 15,
+  defaultTerms: '1. Payment due as per due date mentioned above.\n2. Interest @ 18% p.a. may be charged on overdue invoices.\n3. Goods carried at owner’s risk unless insured.\n4. Subject to Bengaluru jurisdiction only.',
+  bankName: '',
+  accountName: 'Nivinnya Transport and Logistics',
+  accountNumber: '',
+  ifsc: '',
+  branch: '',
+  upiId: '',
+  upiPayeeName: 'Nivinnya Transport and Logistics',
+  signatureLabel: 'Authorized Signatory',
+};
+
+function getFirebaseApiKey() {
+  if (process.env.FIREBASE_API_KEY) return process.env.FIREBASE_API_KEY;
+  try {
+    const raw = fs.readFileSync(path.join(ROOT_DIR, 'firebase-config.json'), 'utf-8');
+    const cfg = JSON.parse(raw);
+    return cfg.apiKey || '';
+  } catch {
+    return '';
+  }
+}
+
+async function verifyFirebaseIdToken(idToken) {
+  const apiKey = getFirebaseApiKey();
+  if (!apiKey || !idToken || typeof idToken !== 'string' || idToken.length > 4096) return null;
+  const resp = await fetch(
+    `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(apiKey)}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ idToken }),
+    }
+  );
+  if (!resp.ok) return null;
+  const data = await resp.json();
+  const user = data?.users?.[0];
+  if (!user || !user.email) return null;
+  return {
+    uid: String(user.localId || ''),
+    email: String(user.email || '').trim().toLowerCase(),
+    emailVerified: user.emailVerified !== false,
+  };
+}
+
+async function requireAdminAuth(req, res, next) {
+  try {
+    const header = String(req.headers.authorization || '');
+    const m = header.match(/^Bearer\s+(.+)$/i);
+    if (!m) {
+      return res.status(401).json({ error: 'Admin sign-in required. Please sign in with your authorized Google account.' });
+    }
+    const verified = await verifyFirebaseIdToken(m[1].trim());
+    if (!verified || !verified.emailVerified) {
+      return res.status(401).json({ error: 'Session expired or invalid. Please sign in again.' });
+    }
+    if (!ADMIN_EMAILS_SET.has(verified.email)) {
+      return res.status(403).json({ error: 'Only authorized admin accounts can manage GST billing.' });
+    }
+    req.adminUser = verified;
+    return next();
+  } catch {
+    return res.status(503).json({ error: 'Unable to verify admin sign-in right now. Please try again.' });
+  }
+}
+
+function safeLogoUrl(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  if (/^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/i.test(s) && s.length <= 220000) {
+    return s;
+  }
+  if (s.startsWith('/') && !s.startsWith('//') && s.length <= 240 && !/[<>"']/.test(s)) {
+    return s;
+  }
+  try {
+    const parsed = new URL(s);
+    if ((parsed.protocol === 'https:' || parsed.protocol === 'http:') && s.length <= 500) {
+      return parsed.toString();
+    }
+  } catch {
+    /* ignore */
+  }
+  return '';
+}
+
+function safeWebsiteUrl(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  try {
+    const parsed = new URL(/^https?:\/\//i.test(s) ? s : `https://${s}`);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') return parsed.toString();
+  } catch {
+    /* ignore */
+  }
+  return '';
+}
+
+function getEffectiveBillingSettings(store) {
+  const saved = store.billingSettings && typeof store.billingSettings === 'object' ? store.billingSettings : {};
+  return {
+    ...DEFAULT_BILLING_SETTINGS,
+    ...saved,
+    nextSeq: Number.isFinite(Number(saved.nextSeq)) && Number(saved.nextSeq) >= 1
+      ? Math.floor(Number(saved.nextSeq))
+      : (store.invoiceSeq || 1),
+  };
+}
+
+function round2(n) {
+  return Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+}
+
+const ALLOWED_GST_RATES = new Set([0, 5, 12, 18, 28]);
+const ALLOWED_PAY_METHODS = new Set(['UPI', 'NEFT / RTGS', 'IMPS', 'Bank Transfer', 'Cash', 'Cheque', 'Card']);
+
+function computeInvoice(raw, fallbackSettings) {
+  const supplyType = raw.supplyType === 'inter' ? 'inter' : 'intra';
+  const reverseCharge = Boolean(raw.reverseCharge);
+
+  const rawItems = Array.isArray(raw.items) ? raw.items.slice(0, 40) : [];
+  const items = rawItems.map((it, idx) => {
+    const qty = Math.max(0, Math.min(1000000, Number(it?.qty) || 0));
+    const rate = Math.max(0, Math.min(100000000, Number(it?.rate) || 0));
+    const gross = round2(qty * rate);
+    const discount = Math.max(0, Math.min(gross, Number(it?.discount) || 0));
+    const taxableValue = round2(Math.max(0, gross - discount));
+    const parsedRate = Number(it?.gstRate);
+    const gstRate = ALLOWED_GST_RATES.has(parsedRate) ? parsedRate : Number(fallbackSettings.defaultGstRate || 5);
+    const cgstRate = supplyType === 'intra' ? round2(gstRate / 2) : 0;
+    const sgstRate = supplyType === 'intra' ? round2(gstRate / 2) : 0;
+    const igstRate = supplyType === 'inter' ? gstRate : 0;
+    const cgstAmt = supplyType === 'intra' ? round2((taxableValue * cgstRate) / 100) : 0;
+    const sgstAmt = supplyType === 'intra' ? round2((taxableValue * sgstRate) / 100) : 0;
+    const igstAmt = supplyType === 'inter' ? round2((taxableValue * igstRate) / 100) : 0;
+    const lineTax = round2(cgstAmt + sgstAmt + igstAmt);
+    const lineTotal = reverseCharge ? taxableValue : round2(taxableValue + lineTax);
+    return {
+      srNo: idx + 1,
+      description: cleanStr(it?.description, 240),
+      hsnSac: cleanStr(it?.hsnSac || fallbackSettings.defaultHsnSac || '996511', 20),
+      qty,
+      unit: cleanStr(it?.unit || 'Trip', 20),
+      rate,
+      discount,
+      gstRate,
+      taxableValue,
+      cgstRate,
+      cgstAmt,
+      sgstRate,
+      sgstAmt,
+      igstRate,
+      igstAmt,
+      lineTax,
+      lineTotal,
+    };
+  }).filter((it) => it.description || it.taxableValue > 0);
+
+  const extraLabel = cleanStr(raw.extraChargeLabel, 80);
+  const extraAmount = round2(Math.max(0, Math.min(100000000, Number(raw.extraChargeAmount) || 0)));
+
+  const subtotal = round2(items.reduce((s, it) => s + round2(it.qty * it.rate), 0));
+  const totalDiscount = round2(items.reduce((s, it) => s + it.discount, 0));
+  const itemsTaxable = round2(items.reduce((s, it) => s + it.taxableValue, 0));
+  const extraGstRate = extraAmount > 0 && items.length ? items[0].gstRate : (ALLOWED_GST_RATES.has(Number(fallbackSettings.defaultGstRate)) ? Number(fallbackSettings.defaultGstRate) : 5);
+  const extraCgst = extraAmount > 0 && supplyType === 'intra' ? round2((extraAmount * (extraGstRate / 2)) / 100) : 0;
+  const extraSgst = extraAmount > 0 && supplyType === 'intra' ? round2((extraAmount * (extraGstRate / 2)) / 100) : 0;
+  const extraIgst = extraAmount > 0 && supplyType === 'inter' ? round2((extraAmount * extraGstRate) / 100) : 0;
+
+  const taxableTotal = round2(itemsTaxable + extraAmount);
+  const cgstTotal = round2(items.reduce((s, it) => s + it.cgstAmt, 0) + extraCgst);
+  const sgstTotal = round2(items.reduce((s, it) => s + it.sgstAmt, 0) + extraSgst);
+  const igstTotal = round2(items.reduce((s, it) => s + it.igstAmt, 0) + extraIgst);
+  const taxTotal = round2(cgstTotal + sgstTotal + igstTotal);
+
+  const preRoundTotal = reverseCharge ? taxableTotal : round2(taxableTotal + taxTotal);
+  const grandTotal = Math.round(preRoundTotal);
+  const roundOff = round2(grandTotal - preRoundTotal);
+
+  const payments = Array.isArray(raw.payments)
+    ? raw.payments.slice(0, 100).map((p) => ({
+      id: validId(p?.id) ? String(p.id) : `pay_${crypto.randomBytes(6).toString('hex')}`,
+      amount: round2(Math.max(0, Number(p?.amount) || 0)),
+      date: cleanStr(p?.date, 20) || new Date().toISOString().slice(0, 10),
+      method: ALLOWED_PAY_METHODS.has(p?.method) ? p.method : 'UPI',
+      reference: cleanStr(p?.reference, 80),
+      notes: cleanStr(p?.notes, 200),
+      createdAtMs: Number(p?.createdAtMs) || Date.now(),
+    })).filter((p) => p.amount > 0)
+    : [];
+
+  const paidAmount = round2(payments.reduce((s, p) => s + p.amount, 0));
+  const balanceDue = round2(Math.max(0, grandTotal - paidAmount));
+  let paymentStatus = 'unpaid';
+  if (grandTotal > 0 && balanceDue <= 0.01) paymentStatus = 'paid';
+  else if (paidAmount > 0 && balanceDue > 0.01) paymentStatus = 'partial';
+
+  return {
+    items,
+    extraChargeLabel: extraLabel,
+    extraChargeAmount: extraAmount,
+    supplyType,
+    reverseCharge,
+    subtotal,
+    totalDiscount,
+    taxableTotal,
+    cgstTotal,
+    sgstTotal,
+    igstTotal,
+    taxTotal,
+    preRoundTotal,
+    roundOff,
+    grandTotal,
+    payments,
+    paidAmount,
+    balanceDue,
+    paymentStatus,
+  };
+}
+
+function buildUpiLink(settings, invoice) {
+  const upiId = cleanStr(settings?.upiId, 100);
+  if (!upiId || !/^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+$/.test(upiId)) return '';
+  const pn = cleanStr(settings?.upiPayeeName || settings?.companyName || 'Verified Trucks', 60);
+  const am = Number(invoice?.balanceDue || 0) > 0 ? Number(invoice.balanceDue).toFixed(2) : '';
+  const tn = cleanStr(`Invoice ${invoice?.invoiceNo || ''}`, 48);
+  const params = new URLSearchParams();
+  params.set('pa', upiId);
+  params.set('pn', pn);
+  if (am) params.set('am', am);
+  params.set('cu', 'INR');
+  if (tn) params.set('tn', tn);
+  return `upi://pay?${params.toString()}`;
+}
+
+async function makeUpiQrDataUrl(upiLink) {
+  if (!upiLink) return '';
+  try {
+    return await QRCode.toDataURL(upiLink, {
+      width: 240,
+      margin: 1,
+      errorCorrectionLevel: 'M',
+      color: { dark: '#0b1f3a', light: '#ffffff' },
+    });
+  } catch {
+    return '';
+  }
+}
+
+function sanitizeCompanySnapshot(s) {
+  return {
+    companyName: cleanStr(s?.companyName, 140) || DEFAULT_BILLING_SETTINGS.companyName,
+    tradeName: cleanStr(s?.tradeName, 100),
+    tagline: cleanStr(s?.tagline, 120),
+    logoUrl: safeLogoUrl(s?.logoUrl),
+    gstin: cleanStr(s?.gstin, 20).toUpperCase(),
+    pan: cleanStr(s?.pan, 16).toUpperCase(),
+    udyam: cleanStr(s?.udyam, 40).toUpperCase(),
+    cin: cleanStr(s?.cin, 32).toUpperCase(),
+    address: cleanStr(s?.address, 360),
+    city: cleanStr(s?.city, 80),
+    state: cleanStr(s?.state, 80),
+    stateCode: cleanStr(s?.stateCode, 4),
+    pincode: cleanDigits(s?.pincode).slice(0, 6),
+    phone: cleanStr(s?.phone, 80),
+    email: cleanEmail(s?.email),
+    website: safeWebsiteUrl(s?.website),
+    bankName: cleanStr(s?.bankName, 100),
+    accountName: cleanStr(s?.accountName, 120),
+    accountNumber: cleanStr(s?.accountNumber, 40),
+    ifsc: cleanStr(s?.ifsc, 20).toUpperCase(),
+    branch: cleanStr(s?.branch, 100),
+    upiId: cleanStr(s?.upiId, 100),
+    upiPayeeName: cleanStr(s?.upiPayeeName || s?.companyName, 80),
+    signatureLabel: cleanStr(s?.signatureLabel || 'Authorized Signatory', 80),
+  };
+}
+
+function safeEqualHex(a, b) {
+  const s1 = String(a || '');
+  const s2 = String(b || '');
+  if (!s1 || s1.length !== s2.length) return false;
+  try {
+    return crypto.timingSafeEqual(Buffer.from(s1, 'utf8'), Buffer.from(s2, 'utf8'));
+  } catch {
+    return false;
+  }
+}
+
+app.get('/api/billing/settings', requireAdminAuth, (req, res) => {
+  const store = readStore();
+  res.json({ ok: true, settings: getEffectiveBillingSettings(store) });
+});
+
+app.post('/api/billing/settings', requireAdminAuth, (req, res) => {
+  const b = req.body && typeof req.body === 'object' ? req.body : {};
+  const companyName = cleanStr(b.companyName, 140);
+  if (companyName.length < 2) {
+    return res.status(400).json({ error: 'Company legal name is required.' });
+  }
+  const gstin = cleanStr(b.gstin, 20).toUpperCase();
+  if (gstin && !/^[0-9A-Z]{15}$/.test(gstin)) {
+    return res.status(400).json({ error: 'GSTIN must be 15 alphanumeric characters (or leave blank).' });
+  }
+  const upiId = cleanStr(b.upiId, 100);
+  if (upiId && !/^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+$/.test(upiId)) {
+    return res.status(400).json({ error: 'Enter a valid UPI ID (example: business@upi) or leave blank.' });
+  }
+
+  const store = readStore();
+  const prev = getEffectiveBillingSettings(store);
+  const nextSeq = Number.isFinite(Number(b.nextSeq)) && Number(b.nextSeq) >= 1
+    ? Math.floor(Number(b.nextSeq))
+    : prev.nextSeq;
+  const gstRateNum = Number(b.defaultGstRate);
+  const defaultGstRate = ALLOWED_GST_RATES.has(gstRateNum) ? gstRateNum : prev.defaultGstRate;
+  const defaultDueDays = Math.max(0, Math.min(365, Math.floor(Number(b.defaultDueDays ?? prev.defaultDueDays) || 0)));
+
+  const settings = {
+    ...sanitizeCompanySnapshot(b),
+    invoicePrefix: cleanStr(b.invoicePrefix, 32) || 'INV/',
+    nextSeq,
+    defaultHsnSac: cleanStr(b.defaultHsnSac, 20) || '996511',
+    defaultGstRate,
+    defaultDueDays,
+    defaultTerms: cleanStr(b.defaultTerms, 1200),
+    updatedAtMs: Date.now(),
+    updatedBy: req.adminUser.email,
+  };
+  store.billingSettings = settings;
+  store.invoiceSeq = nextSeq;
+  writeStore(store);
+  res.json({ ok: true, settings });
+});
+
+app.get('/api/billing/invoices', requireAdminAuth, (req, res) => {
+  const store = readStore();
+  const list = Object.values(store.invoices || {})
+    .sort((a, b) => Number(b.createdAtMs || 0) - Number(a.createdAtMs || 0));
+  res.json({ ok: true, invoices: list, settings: getEffectiveBillingSettings(store) });
+});
+
+app.post('/api/billing/invoices', requireAdminAuth, async (req, res) => {
+  const b = req.body && typeof req.body === 'object' ? req.body : {};
+  const customerName = cleanStr(b.customer?.name, 140);
+  if (customerName.length < 2) {
+    return res.status(400).json({ error: 'Customer / Business name is required.' });
+  }
+  const customerGstin = cleanStr(b.customer?.gstin, 20).toUpperCase();
+  if (customerGstin && !/^[0-9A-Z]{15}$/.test(customerGstin)) {
+    return res.status(400).json({ error: 'Customer GSTIN must be 15 alphanumeric characters (or leave blank).' });
+  }
+
+  const store = readStore();
+  const settings = getEffectiveBillingSettings(store);
+  const existingId = validId(b.id) ? String(b.id) : '';
+  const prev = existingId ? store.invoices[existingId] : null;
+  const id = prev ? prev.id : `inv_${crypto.randomBytes(8).toString('hex')}`;
+  const shareToken = prev?.shareToken || crypto.randomBytes(18).toString('hex');
+
+  const prefix = cleanStr(settings.invoicePrefix || 'NVL/26-27/', 32);
+  const seqNum = settings.nextSeq || store.invoiceSeq || 1;
+  const autoNo = `${prefix}${String(seqNum).padStart(3, '0')}`;
+  const invoiceNo = cleanStr(b.invoiceNo, 48) || prev?.invoiceNo || autoNo;
+
+  const initialPaid = !prev && Number(b.initialPaidAmount) > 0
+    ? [{
+      id: `pay_${crypto.randomBytes(6).toString('hex')}`,
+      amount: round2(Number(b.initialPaidAmount)),
+      date: cleanStr(b.invoiceDate, 20) || new Date().toISOString().slice(0, 10),
+      method: ALLOWED_PAY_METHODS.has(b.initialPaidMethod) ? b.initialPaidMethod : 'UPI',
+      reference: cleanStr(b.initialPaidRef, 80),
+      notes: 'Advance received at invoice creation',
+      createdAtMs: Date.now(),
+    }]
+    : (prev?.payments || []);
+
+  const calc = computeInvoice({
+    items: b.items,
+    extraChargeLabel: b.extraChargeLabel,
+    extraChargeAmount: b.extraChargeAmount,
+    supplyType: b.supplyType,
+    reverseCharge: b.reverseCharge,
+    payments: initialPaid,
+  }, settings);
+
+  if (!calc.items.length) {
+    return res.status(400).json({ error: 'Add at least one billable line item.' });
+  }
+
+  const seller = b.useLatestSeller !== false || !prev?.seller
+    ? sanitizeCompanySnapshot(settings)
+    : sanitizeCompanySnapshot(prev.seller);
+
+  const now = Date.now();
+  const invoice = {
+    id,
+    shareToken,
+    invoiceNo,
+    invoiceDate: cleanStr(b.invoiceDate, 20) || new Date().toISOString().slice(0, 10),
+    dueDate: cleanStr(b.dueDate, 20),
+    leadId: validId(b.leadId) ? String(b.leadId) : (prev?.leadId || ''),
+    lrNo: cleanStr(b.lrNo, 60),
+    vehicleNo: cleanStr(b.vehicleNo, 32).toUpperCase(),
+    routeFrom: cleanStr(b.routeFrom, 140),
+    routeTo: cleanStr(b.routeTo, 140),
+    eWayBillNo: cleanStr(b.eWayBillNo, 60),
+    placeOfSupply: cleanStr(b.placeOfSupply, 80),
+    placeOfSupplyCode: cleanStr(b.placeOfSupplyCode, 4),
+    customer: {
+      name: customerName,
+      contactName: cleanStr(b.customer?.contactName, 100),
+      gstin: customerGstin,
+      phone: cleanDigits(b.customer?.phone).slice(-10),
+      email: cleanEmail(b.customer?.email),
+      address: cleanStr(b.customer?.address, 360),
+      state: cleanStr(b.customer?.state, 80),
+      stateCode: cleanStr(b.customer?.stateCode, 4),
+    },
+    seller,
+    notes: cleanStr(b.notes, 800),
+    terms: cleanStr(b.terms != null ? b.terms : settings.defaultTerms, 1200),
+    ...calc,
+    createdAtMs: prev?.createdAtMs || now,
+    updatedAtMs: now,
+    createdBy: prev?.createdBy || req.adminUser.email,
+  };
+
+  store.invoices[id] = invoice;
+  if (!prev) {
+    const nextSeq = seqNum + 1;
+    store.invoiceSeq = nextSeq;
+    store.billingSettings = { ...settings, nextSeq };
+  }
+  writeStore(store);
+
+  const upiLink = buildUpiLink(invoice.seller, invoice);
+  const upiQrDataUrl = await makeUpiQrDataUrl(upiLink);
+  res.json({ ok: true, invoice, upiLink, upiQrDataUrl, nextSeq: store.invoiceSeq });
+});
+
+app.get('/api/billing/invoices/:id/qr', requireAdminAuth, async (req, res) => {
+  const id = req.params.id;
+  if (!validId(id)) return res.status(400).json({ error: 'Invalid invoice id' });
+  const store = readStore();
+  const inv = store.invoices[id];
+  if (!inv) return res.status(404).json({ error: 'Invoice not found' });
+  const upiLink = buildUpiLink(inv.seller, inv);
+  const upiQrDataUrl = await makeUpiQrDataUrl(upiLink);
+  res.json({ ok: true, upiLink, upiQrDataUrl });
+});
+
+app.post('/api/billing/invoices/:id/payment', requireAdminAuth, async (req, res) => {
+  const id = req.params.id;
+  if (!validId(id)) return res.status(400).json({ error: 'Invalid invoice id' });
+  const b = req.body && typeof req.body === 'object' ? req.body : {};
+  const amount = round2(Number(b.amount) || 0);
+  if (!(amount > 0) || amount > 100000000) {
+    return res.status(400).json({ error: 'Enter a valid payment amount greater than 0.' });
+  }
+  const store = readStore();
+  const prev = store.invoices[id];
+  if (!prev) return res.status(404).json({ error: 'Invoice not found.' });
+
+  const payment = {
+    id: `pay_${crypto.randomBytes(6).toString('hex')}`,
+    amount,
+    date: cleanStr(b.date, 20) || new Date().toISOString().slice(0, 10),
+    method: ALLOWED_PAY_METHODS.has(b.method) ? b.method : 'UPI',
+    reference: cleanStr(b.reference, 80),
+    notes: cleanStr(b.notes, 200),
+    createdAtMs: Date.now(),
+  };
+
+  const settings = getEffectiveBillingSettings(store);
+  const calc = computeInvoice({
+    ...prev,
+    payments: [...(prev.payments || []), payment],
+  }, settings);
+
+  const invoice = { ...prev, ...calc, updatedAtMs: Date.now() };
+  store.invoices[id] = invoice;
+  writeStore(store);
+
+  const upiLink = buildUpiLink(invoice.seller, invoice);
+  const upiQrDataUrl = await makeUpiQrDataUrl(upiLink);
+  res.json({ ok: true, invoice, upiLink, upiQrDataUrl });
+});
+
+app.delete('/api/billing/invoices/:id/payment/:payId', requireAdminAuth, async (req, res) => {
+  const { id, payId } = req.params;
+  if (!validId(id) || !validId(payId)) return res.status(400).json({ error: 'Invalid id' });
+  const store = readStore();
+  const prev = store.invoices[id];
+  if (!prev) return res.status(404).json({ error: 'Invoice not found.' });
+
+  const settings = getEffectiveBillingSettings(store);
+  const remaining = (prev.payments || []).filter((p) => p.id !== payId);
+  const calc = computeInvoice({ ...prev, payments: remaining }, settings);
+  const invoice = { ...prev, ...calc, updatedAtMs: Date.now() };
+  store.invoices[id] = invoice;
+  writeStore(store);
+
+  const upiLink = buildUpiLink(invoice.seller, invoice);
+  const upiQrDataUrl = await makeUpiQrDataUrl(upiLink);
+  res.json({ ok: true, invoice, upiLink, upiQrDataUrl });
+});
+
+app.delete('/api/billing/invoices/:id', requireAdminAuth, (req, res) => {
+  const id = req.params.id;
+  if (!validId(id)) return res.status(400).json({ error: 'Invalid invoice id' });
+  const store = readStore();
+  if (!store.invoices[id]) return res.status(404).json({ error: 'Invoice not found.' });
+  delete store.invoices[id];
+  writeStore(store);
+  res.json({ ok: true });
+});
+
+app.get('/api/billing/invoices/:id/public', async (req, res) => {
+  const id = req.params.id;
+  const token = String(req.query.token || '').trim();
+  if (!validId(id) || !token) {
+    return res.status(404).json({ error: 'Invoice not found.' });
+  }
+  const store = readStore();
+  const inv = store.invoices[id];
+  if (!inv || !safeEqualHex(inv.shareToken, token)) {
+    return res.status(404).json({ error: 'Invoice link is invalid or expired.' });
+  }
+  const upiLink = buildUpiLink(inv.seller, inv);
+  const upiQrDataUrl = inv.balanceDue > 0 ? await makeUpiQrDataUrl(upiLink) : '';
+  const { shareToken: _omit, createdBy: _omitBy, ...publicInv } = inv;
+  res.json({ ok: true, invoice: publicInv, upiLink, upiQrDataUrl });
+});
+
 // Mirror firebase.json rewrites
 const REWRITES = {
   '/about': 'about.html',
@@ -677,6 +1240,7 @@ const REWRITES = {
   '/verify-truck': 'index.html',
   '/verify-truck.html': 'index.html',
   '/profile': 'profile.html',
+  '/invoice': 'invoice.html',
   '/routes': 'routes.html',
   '/load-market': 'index.html',
   '/load-market.html': 'index.html',

@@ -24,7 +24,7 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <!-- Keep marketing.css loaded for the official printable Nivinnya LR sheet and modal layout -->
   <link rel="stylesheet" href="/assets/marketing.css?v=light1" />
-  <link rel="stylesheet" href="/assets/profile.css?v=1" />
+  <link rel="stylesheet" href="/assets/profile.css?v=gst1" />
 </head>
 <body class="vt-profile-body">
   <header class="pf-header no-print">
@@ -275,14 +275,21 @@
         <input type="hidden" id="lr-load-id" />
 
         <div class="lr-form-section">
-          <h3>LR &amp; Trip Details</h3>
+          <h3>LR, Copy &amp; Route Details</h3>
+          <p class="pf-hint" style="margin:0 0 10px;">Company header, logo, GSTIN, PAN, CIN, UDYAM &amp; support phone auto-sync from <strong>GST Billing → Company &amp; Bank Settings</strong>.</p>
           <div class="lr-grid-4">
             <label><span>LR Date</span><input type="date" id="lr-date" required /></label>
-            <label><span>LR NO</span><input type="text" id="lr-no" required maxlength="60" placeholder="e.g. NVL-2026-001" /></label>
-            <label><span>Vehicle No</span><input type="text" id="lr-vehicle-no" required maxlength="40" placeholder="KA01AB1234" /></label>
+            <label><span>LR Number</span><input type="text" id="lr-no" required maxlength="60" placeholder="e.g. NVL-2026-001" /></label>
+            <label><span>Vehicle Number</span><input type="text" id="lr-vehicle-no" required maxlength="40" placeholder="KA52C6438" /></label>
+            <label><span>Copy Code &amp; Page</span>
+              <div style="display:flex;gap:6px;">
+                <input type="text" id="lr-copy-code" value="A" maxlength="4" style="width:52px;text-align:center;" title="Copy letter (A, B, C)" />
+                <input type="text" id="lr-page-label" value="1 of 1" maxlength="16" placeholder="1 of 1" />
+              </div>
+            </label>
+            <label><span>From (Origin)</span><input type="text" id="lr-from" required maxlength="160" placeholder="e.g. Bengaluru" /></label>
+            <label><span>To (Dest / Pincode)</span><input type="text" id="lr-to" required maxlength="160" placeholder="e.g. Sanand, 382170" /></label>
             <label><span>Transport Mode</span><input type="text" id="lr-mode" value="By Road" maxlength="40" /></label>
-            <label><span>From</span><input type="text" id="lr-from" required maxlength="160" /></label>
-            <label><span>To</span><input type="text" id="lr-to" required maxlength="160" /></label>
             <label><span>Delivery Type</span>
               <select id="lr-delivery-type">
                 <option value="Door Delivery">Door Delivery</option>
@@ -298,70 +305,83 @@
                 <option value="Paid">Paid</option>
               </select>
             </label>
+            <label><span>To Pay on Delivery?</span>
+              <select id="lr-to-pay">
+                <option value="No">No</option>
+                <option value="Yes">Yes</option>
+              </select>
+            </label>
+            <label style="grid-column:span 2;"><span>OTP / Loading Box Note</span><input type="text" id="lr-otp-note" value="Ask OTP from the party" maxlength="80" placeholder="Ask OTP from the party" /></label>
           </div>
         </div>
 
         <div class="lr-grid-2">
           <div class="lr-form-section">
-            <h3>Consignor</h3>
+            <h3>Consigner M/s (Sender)</h3>
             <div class="lr-stack">
-              <label><span>Consignor Name</span><input type="text" id="lr-consignor-name" required maxlength="140" /></label>
-              <label><span>GST No</span><input type="text" id="lr-consignor-gst" maxlength="40" placeholder="e.g. 29XXXXX..." /></label>
+              <label><span>Consigner Name</span><input type="text" id="lr-consignor-name" required maxlength="140" /></label>
+              <label><span>GSTIN</span><input type="text" id="lr-consignor-gst" maxlength="40" placeholder="e.g. 29AAGCV6659K1ZH" /></label>
+              <label><span>Contact Phone</span><input type="text" id="lr-consignor-phone" maxlength="40" /></label>
               <label><span>Address</span><textarea id="lr-consignor-address" rows="3" maxlength="360"></textarea></label>
-              <div class="lr-grid-3">
-                <label><span>E-Way Bill No</span><input type="text" id="lr-eway" maxlength="60" /></label>
-                <label><span>Invoice No</span><input type="text" id="lr-invoice" maxlength="60" /></label>
-                <label><span>Phone No</span><input type="text" id="lr-consignor-phone" maxlength="40" /></label>
-              </div>
             </div>
           </div>
 
           <div class="lr-form-section">
-            <h3>Consignee</h3>
+            <h3>Consignee M/s (Receiver)</h3>
             <div class="lr-stack">
               <label><span>Consignee Name</span><input type="text" id="lr-consignee-name" required maxlength="140" /></label>
-              <label><span>GST NO</span><input type="text" id="lr-consignee-gst" maxlength="40" /></label>
-              <label><span>Phone No</span><input type="text" id="lr-consignee-phone" maxlength="40" /></label>
+              <label><span>GSTIN</span><input type="text" id="lr-consignee-gst" maxlength="40" placeholder="e.g. 29AAHCG9033D1ZK" /></label>
+              <label><span>Contact Phone</span><input type="text" id="lr-consignee-phone" maxlength="40" /></label>
               <label><span>Address</span><textarea id="lr-consignee-address" rows="3" maxlength="360"></textarea></label>
             </div>
           </div>
         </div>
 
         <div class="lr-form-section">
+          <h3>e-Way Bill &amp; Invoice Strip</h3>
+          <div class="lr-grid-3">
+            <label><span>e-Way Bill No.</span><input type="text" id="lr-eway" maxlength="60" placeholder="12-digit e-Way Bill" /></label>
+            <label><span>e-Way Bill Date</span><input type="date" id="lr-eway-date" /></label>
+            <label><span>e-Way Bill Expiry</span><input type="date" id="lr-eway-expiry" /></label>
+            <label><span>Customer Invoice No.</span><input type="text" id="lr-invoice" maxlength="60" placeholder="2026-27/INV-001" /></label>
+            <label><span>Invoice Date</span><input type="date" id="lr-invoice-date" /></label>
+            <label><span>Invoice Amount (₹)</span><input type="text" id="lr-invoice-amount" maxlength="40" placeholder="e.g. 265099" /></label>
+          </div>
+          <label style="margin-top:10px;display:block;"><span>Delivery At (Full unloading address printed below table)</span><textarea id="lr-delivery-at" rows="2" maxlength="400" placeholder="Defaults to Consignee address if blank"></textarea></label>
+        </div>
+
+        <div class="lr-form-section">
           <div class="lr-items-head">
-            <h3>Consignment Items</h3>
+            <h3>Goods / HSN Table</h3>
             <button type="button" class="admin-tool-btn" id="lr-add-row">+ Add item row</button>
           </div>
           <div class="lr-items-table-wrap">
             <table class="lr-edit-table">
               <thead>
                 <tr>
-                  <th>Sr No.</th>
-                  <th>Product / Material Description</th>
-                  <th>Packaging Type (L x B x H)</th>
-                  <th>Articles / Packages</th>
-                  <th>Weight</th>
-                  <th>Freight Rate</th>
-                  <th>Freight Amount</th>
+                  <th>HSN Code</th>
+                  <th>Product Description</th>
+                  <th>Unit/s / Qty</th>
+                  <th>Weight (opt.)</th>
+                  <th>Taxable Amount (₹)</th>
                   <th></th>
                 </tr>
               </thead>
               <tbody id="lr-items-body"></tbody>
             </table>
           </div>
-          <div class="lr-grid-4 lr-totals-row">
-            <label><span>Total Articles / Packages</span><input type="text" id="lr-total-articles" maxlength="40" /></label>
+          <div class="lr-grid-3 lr-totals-row">
+            <label><span>Total Unit/s / Packages</span><input type="text" id="lr-total-articles" maxlength="40" /></label>
             <label><span>Total Weight</span><input type="text" id="lr-total-weight" maxlength="40" /></label>
-            <label><span>Total Freight</span><input type="text" id="lr-total-freight" maxlength="40" /></label>
-            <label><span>Freight To Be Billed Note</span><input type="text" id="lr-freight-billed" value="Freight To Be Billed" maxlength="80" /></label>
+            <label><span>Total Freight / Taxable</span><input type="text" id="lr-total-freight" maxlength="40" /></label>
           </div>
         </div>
 
         <div class="lr-form-section">
-          <h3>AT Owner’s Risk — Insurance</h3>
+          <h3>Optional Note / Insurance</h3>
           <div class="lr-insurance-row">
-            <label class="lr-radio"><input type="radio" name="lr-insured" value="yes" /> He has Insured the Consignment.</label>
-            <label class="lr-radio"><input type="radio" name="lr-insured" value="no" checked /> He has not Insured the consignment.</label>
+            <label class="lr-radio"><input type="radio" name="lr-insured" value="yes" /> Insured</label>
+            <label class="lr-radio"><input type="radio" name="lr-insured" value="no" checked /> Not Insured (At Owner’s Risk)</label>
           </div>
           <div class="lr-grid-3">
             <label><span>Insurance Company</span><input type="text" id="lr-ins-company" maxlength="120" /></label>
@@ -370,6 +390,7 @@
           </div>
         </div>
 
+        <input type="hidden" id="lr-freight-billed" value="Freight To Be Billed" />
         <p id="lr-form-msg" class="form-message" hidden></p>
         <div class="vt-modal-actions">
           <button type="button" class="admin-action-btn" data-close-modal="lr-modal">Cancel</button>
@@ -394,7 +415,213 @@
     </div>
   </div>
 
+  <!-- GST TAX INVOICE CREATE / EDIT MODAL -->
+  <div id="gst-invoice-modal" class="vt-modal no-print" hidden role="dialog" aria-modal="true" aria-labelledby="gst-modal-title">
+    <div class="vt-modal-backdrop" data-close-modal="gst-invoice-modal"></div>
+    <div class="vt-modal-card vt-modal-wide">
+      <div class="vt-modal-head">
+        <div>
+          <p class="profile-kicker">GST Billing &amp; Payment Collection</p>
+          <h2 id="gst-modal-title">Create GST Tax Invoice</h2>
+        </div>
+        <button type="button" class="vt-modal-close" data-close-modal="gst-invoice-modal" aria-label="Close">×</button>
+      </div>
+      <form id="gst-inv-form" class="lr-form" novalidate>
+        <input type="hidden" id="gst-inv-id" />
+        <input type="hidden" id="gst-lead-id" />
+
+        <div class="lr-form-section gst-picker-bar">
+          <label class="pf-field">
+            <span>Auto-fill from Dispatch Lead / Lorry Receipt (optional)</span>
+            <select id="gst-lead-picker"></select>
+          </label>
+        </div>
+
+        <div class="lr-form-section">
+          <h3>Invoice Details</h3>
+          <div class="lr-grid-4">
+            <label><span>Invoice No. *</span><input type="text" id="gst-inv-no" required maxlength="48" class="tabular-mono" /></label>
+            <label><span>Invoice Date *</span><input type="date" id="gst-inv-date" required /></label>
+            <label><span>Due Date</span><input type="date" id="gst-due-date" /></label>
+            <label><span>Place of Supply</span><select id="gst-pos-code"></select></label>
+            <label><span>Tax / Supply Type</span>
+              <select id="gst-supply-type">
+                <option value="intra">Intra-State (CGST + SGST)</option>
+                <option value="inter">Inter-State (IGST)</option>
+              </select>
+            </label>
+            <label><span>LR / Bilty No.</span><input type="text" id="gst-lr-no" maxlength="60" class="tabular-mono" /></label>
+            <label><span>Vehicle No.</span><input type="text" id="gst-vehicle-no" maxlength="32" placeholder="KA01AB1234" class="tabular-mono" /></label>
+            <label><span>e-Way Bill No.</span><input type="text" id="gst-eway" maxlength="60" class="tabular-mono" /></label>
+            <label style="grid-column:span 2;"><span>Route From</span><input type="text" id="gst-route-from" maxlength="140" placeholder="e.g. Bengaluru" /></label>
+            <label style="grid-column:span 2;"><span>Route To</span><input type="text" id="gst-route-to" maxlength="140" placeholder="e.g. Hyderabad" /></label>
+          </div>
+          <label class="gst-rcm-toggle">
+            <input type="checkbox" id="gst-rcm" />
+            <span><strong>Reverse Charge Mechanism (RCM)</strong> — GST payable directly by recipient/consignor (standard GTA freight option)</span>
+          </label>
+        </div>
+
+        <div class="lr-form-section">
+          <h3>Bill To (Customer Details)</h3>
+          <div class="lr-grid-3">
+            <label><span>Customer / Business Name *</span><input type="text" id="gst-cust-name" required maxlength="140" placeholder="e.g. ABC Industries Pvt Ltd" /></label>
+            <label><span>Contact Person</span><input type="text" id="gst-cust-contact" maxlength="100" /></label>
+            <label><span>Customer GSTIN (optional)</span><input type="text" id="gst-cust-gstin" maxlength="15" placeholder="29XXXXX..." class="tabular-mono" /></label>
+            <label><span>Customer Mobile (WhatsApp)</span><input type="tel" id="gst-cust-phone" maxlength="10" inputmode="numeric" placeholder="10-digit mobile" class="tabular-mono" /></label>
+            <label><span>Customer Email</span><input type="email" id="gst-cust-email" maxlength="160" /></label>
+            <label><span>Customer State</span><select id="gst-cust-state-code"></select></label>
+            <label style="grid-column:1 / -1;"><span>Billing Address</span><textarea id="gst-cust-address" rows="2" maxlength="360"></textarea></label>
+          </div>
+        </div>
+
+        <div class="lr-form-section">
+          <div class="lr-items-head">
+            <h3>Billable Items</h3>
+            <button type="button" class="admin-tool-btn" id="gst-add-item-btn">+ Add line item</button>
+          </div>
+          <div class="lr-items-table-wrap">
+            <table class="lr-edit-table gst-edit-table">
+              <thead>
+                <tr>
+                  <th style="min-width:220px;">Description</th>
+                  <th style="width:92px;">HSN/SAC</th>
+                  <th style="width:74px;">Qty</th>
+                  <th style="width:78px;">Unit</th>
+                  <th style="width:104px;">Rate (₹)</th>
+                  <th style="width:88px;">Disc (₹)</th>
+                  <th style="width:78px;">GST %</th>
+                  <th style="width:110px;" class="gi-r">Line Total</th>
+                  <th style="width:36px;"></th>
+                </tr>
+              </thead>
+              <tbody id="gst-items-body"></tbody>
+            </table>
+          </div>
+
+          <div class="gst-bottom-calc">
+            <div class="gst-extra-col">
+              <div class="lr-grid-2">
+                <label class="pf-field"><span>Extra Charge Label</span><input type="text" id="gst-extra-label" maxlength="80" placeholder="e.g. Halting / Loading" /></label>
+                <label class="pf-field"><span>Extra Charge (₹)</span><input type="number" id="gst-extra-amt" min="0" step="0.01" placeholder="0.00" class="tabular-mono" /></label>
+              </div>
+              <div id="gst-advance-wrap" class="lr-grid-3" style="margin-top:10px;">
+                <label class="pf-field"><span>Advance Received (₹)</span><input type="number" id="gst-adv-amt" min="0" step="0.01" placeholder="0.00" class="tabular-mono" /></label>
+                <label class="pf-field"><span>Mode</span>
+                  <select id="gst-adv-method">
+                    <option value="UPI">UPI</option>
+                    <option value="NEFT / RTGS">NEFT / RTGS</option>
+                    <option value="IMPS">IMPS</option>
+                    <option value="Bank Transfer">Bank Transfer</option>
+                    <option value="Cash">Cash</option>
+                    <option value="Cheque">Cheque</option>
+                  </select>
+                </label>
+                <label class="pf-field"><span>Ref / UTR</span><input type="text" id="gst-adv-ref" maxlength="80" /></label>
+              </div>
+              <label class="pf-field" style="margin-top:10px;"><span>Remarks / Notes</span><textarea id="gst-notes" rows="2" maxlength="800"></textarea></label>
+              <label class="pf-field" style="margin-top:10px;"><span>Terms &amp; Conditions</span><textarea id="gst-terms" rows="3" maxlength="1200"></textarea></label>
+            </div>
+
+            <div class="gst-calc-summary">
+              <div class="gi-tot-row"><span>Taxable Value</span><strong id="gst-prev-taxable" class="tabular-mono">₹0.00</strong></div>
+              <div class="gi-tot-row" id="gst-prev-cgst-row"><span>CGST</span><strong id="gst-prev-cgst" class="tabular-mono">₹0.00</strong></div>
+              <div class="gi-tot-row" id="gst-prev-sgst-row"><span>SGST</span><strong id="gst-prev-sgst" class="tabular-mono">₹0.00</strong></div>
+              <div class="gi-tot-row" id="gst-prev-igst-row" hidden><span>IGST</span><strong id="gst-prev-igst" class="tabular-mono">₹0.00</strong></div>
+              <div class="gi-tot-row gi-muted"><span>Round Off</span><span id="gst-prev-round" class="tabular-mono">₹0.00</span></div>
+              <div class="gi-tot-row gi-grand"><span>Grand Total</span><strong id="gst-prev-grand" class="tabular-mono">₹0.00</strong></div>
+              <p id="gst-prev-words" class="gst-words-preview">Rupees Zero Only</p>
+              <p id="gst-prev-rcm-note" class="gst-rcm-preview" hidden></p>
+            </div>
+          </div>
+        </div>
+
+        <p id="gst-inv-msg" class="form-message" hidden></p>
+        <div class="vt-modal-actions">
+          <button type="button" class="admin-action-btn" data-close-modal="gst-invoice-modal">Cancel</button>
+          <button type="submit" class="submit-btn" id="gst-inv-save-btn">Save &amp; Preview GST Invoice</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- GST TAX INVOICE PRINT / SHARE VIEWER -->
+  <div id="gst-view-modal" class="vt-modal" hidden role="dialog" aria-modal="true" aria-labelledby="gst-view-title">
+    <div class="vt-modal-backdrop" data-close-modal="gst-view-modal"></div>
+    <div class="vt-modal-card vt-modal-lr-sheet">
+      <div class="vt-modal-head no-print">
+        <h2 id="gst-view-title">GST Tax Invoice</h2>
+        <div class="vt-modal-head-actions">
+          <button type="button" class="admin-action-btn is-wa" id="gst-view-pay-btn">Collect Payment</button>
+          <a class="admin-action-btn" id="gst-view-wa-btn" href="#" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+          <button type="button" class="admin-action-btn" id="gst-view-copy-btn">Copy Link</button>
+          <button type="button" class="admin-action-btn is-book" id="gst-view-print-btn">Print / Save PDF</button>
+          <button type="button" class="vt-modal-close" data-close-modal="gst-view-modal" aria-label="Close">×</button>
+        </div>
+      </div>
+      <div id="gst-sheet-mount" class="lr-sheet-mount"></div>
+    </div>
+  </div>
+
+  <!-- COLLECT PAYMENT MODAL -->
+  <div id="gst-payment-modal" class="vt-modal no-print" hidden role="dialog" aria-modal="true" aria-labelledby="gst-pay-title">
+    <div class="vt-modal-backdrop" data-close-modal="gst-payment-modal"></div>
+    <div class="vt-modal-card gst-pay-card">
+      <div class="vt-modal-head">
+        <div>
+          <p class="profile-kicker" id="gst-pay-cust">Customer</p>
+          <h2 id="gst-pay-title">Collect Payment</h2>
+        </div>
+        <button type="button" class="vt-modal-close" data-close-modal="gst-payment-modal" aria-label="Close">×</button>
+      </div>
+
+      <div class="gst-pay-stats">
+        <div><span>Total</span><strong id="gst-pay-grand" class="tabular-mono">₹0.00</strong></div>
+        <div><span>Paid</span><strong id="gst-pay-paid" class="tabular-mono gst-clear-text">₹0.00</strong></div>
+        <div><span>Balance Due</span><strong id="gst-pay-due" class="tabular-mono gst-due-text">₹0.00</strong></div>
+      </div>
+
+      <div id="gst-pay-qr-panel" class="gst-pay-qr-panel" hidden></div>
+
+      <div id="gst-pay-form-wrap">
+        <form id="gst-pay-form" class="gst-pay-form">
+          <input type="hidden" id="gst-pay-inv-id" />
+          <div class="lr-grid-2">
+            <label class="pf-field">
+              <span>Amount Received (₹) *</span>
+              <div style="display:flex;gap:6px;">
+                <input type="number" id="gst-pay-amount" required min="0.01" step="0.01" class="tabular-mono" style="flex:1;" />
+                <button type="button" class="admin-action-btn" id="gst-pay-full-btn">Full</button>
+              </div>
+            </label>
+            <label class="pf-field"><span>Payment Date *</span><input type="date" id="gst-pay-date" required /></label>
+            <label class="pf-field"><span>Payment Mode</span>
+              <select id="gst-pay-method">
+                <option value="UPI">UPI</option>
+                <option value="NEFT / RTGS">NEFT / RTGS</option>
+                <option value="IMPS">IMPS</option>
+                <option value="Bank Transfer">Bank Transfer</option>
+                <option value="Cash">Cash</option>
+                <option value="Cheque">Cheque</option>
+                <option value="Card">Card</option>
+              </select>
+            </label>
+            <label class="pf-field"><span>UTR / Reference No.</span><input type="text" id="gst-pay-ref" maxlength="80" placeholder="UPI ref or cheque no." class="tabular-mono" /></label>
+            <label class="pf-field gst-span-2"><span>Notes (optional)</span><input type="text" id="gst-pay-notes" maxlength="200" placeholder="e.g. Received via GPay" /></label>
+          </div>
+          <p id="gst-pay-msg" class="form-message" hidden></p>
+          <button type="submit" class="pf-btn-primary" id="gst-pay-save-btn" style="width:100%;margin-top:10px;">Record Payment</button>
+        </form>
+      </div>
+
+      <div class="gst-pay-history-wrap">
+        <h3>Payment History</h3>
+        <div id="gst-pay-history"></div>
+      </div>
+    </div>
+  </div>
+
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-  <script type="module" src="/assets/profile.js?v=redesign1"></script>
+  <script type="module" src="/assets/profile.js?v=gst1"></script>
 </body>
 </html>
