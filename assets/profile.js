@@ -2877,8 +2877,6 @@ function renderLrSheetHtml(lr) {
       </tr>`;
   }).join("");
 
-  const initials = companyName.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("") || "NT";
-
   return `
     <article class="lr-modern-sheet">
       <div class="lrm-top-bar">
@@ -2996,7 +2994,6 @@ function renderLrSheetHtml(lr) {
           <div class="lrm-auth-sign">
             <strong>Authorized signatory by ${escapeHtml(companyName)}</strong>
             <p>(Always mention correct vehicle number on E-way bill/Invoice,<br/>${escapeHtml(companyName)} is not accountable for any Sales Tax disputes)</p>
-            <div class="lrm-stamp" aria-hidden="true"><span>${escapeHtml(initials)}</span></div>
           </div>
         </div>
       </div>
